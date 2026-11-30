@@ -207,7 +207,7 @@ export const apiClient = {
         const filtered =
           modeFilter && modeFilter !== 'all' ? all.filter((s) => s.mode === modeFilter) : all;
         const body = LeaderboardResponseSchema.parse({
-          entries: filtered,
+          entries: filtered.sort((a, b) => b.score - a.score),
           total: filtered.length,
         });
         return { status: 200, summary: `Fetched ${body.total} high scores`, body };
@@ -287,7 +287,7 @@ export const apiClient = {
         });
         return {
           status: 200,
-          summary: `Loaded profile ${body.stats.playerName} (${unlockedCount}/${body.totalCount} badges)`,
+          summary: 'Loaded clinic profile',
           body,
         };
       },
@@ -314,13 +314,13 @@ export const apiClient = {
           rankTitle: getDoctorRankTitle(unlockedCount),
           newlyUnlocked: result.newlyUnlocked,
         });
-        const unlockNote =
+        const summary =
           result.newlyUnlocked.length > 0
-            ? ` · unlocked ${result.newlyUnlocked.map((a) => a.title).join(', ')}`
-            : '';
+            ? `Unlocked ${result.newlyUnlocked.map((a) => a.title).join(', ')}`
+            : 'Updated clinic profile';
         return {
           status: 200,
-          summary: `Profile updated (${unlockedCount}/${body.totalCount} badges${unlockNote})`,
+          summary,
           body,
         };
       },

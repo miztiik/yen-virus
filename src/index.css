@@ -28,6 +28,14 @@
   }
 }
 
+@media (width < 64rem) {
+  html:has(body[data-state]:not([data-state="title"])),
+  body[data-state]:not([data-state="title"]) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}
+
 .font-display {
   font-family: var(--font-display);
 }

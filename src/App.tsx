@@ -56,20 +56,26 @@ export default function App() {
   const [screen, setScreen] = useState<ScreenState>('title');
   const [selectedMode, setSelectedMode] = useState<GameMode>('classic');
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('normal');
-  const [playerName, setPlayerName] = useState<string>(initialPrefs.current.playerName);
+  const playerName = initialPrefs.current.playerName.trim();
   const [musicMuted, setMusicMuted] = useState<boolean>(initialPrefs.current.musicMuted);
   const [sfxMuted, setSfxMuted] = useState<boolean>(initialPrefs.current.sfxMuted);
   const [musicTrack, setMusicTrack] = useState<MusicTrack>(initialPrefs.current.musicTrack);
   const [swipeThresholdPx, setSwipeThresholdPx] = useState<number>(
     initialPrefs.current.swipeThresholdPx
   );
-  const [inspectorTab, setInspectorTab] = useState<'scores' | 'logs' | null>(null);
+  const [inspectorView, setInspectorView] = useState<'scores' | 'logs' | null>(null);
   const [showHowTo, setShowHowTo] = useState<boolean>(false);
   const [showProfile, setShowProfile] = useState<boolean>(false);
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [toastBadges, setToastBadges] = useState<string[]>([]);
   const [runUnlockedBadges, setRunUnlockedBadges] = useState<string[]>([]);
   const [scoreSaved, setScoreSaved] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState<string | null>(null);
+  const canFullscreen =
+    document.fullscreenEnabled &&
+    typeof document.documentElement.requestFullscreen === 'function' &&
+    typeof document.exitFullscreen === 'function';
 
   const [gameState, setGameState] = useState<GameEngineState>(() =>
     createInitialGameState({
@@ -160,15 +166,12 @@ export default function App() {
   );
 
   const handleOpenProfile = useCallback(async () => {
-    const trimmed = playerName.trim() || 'Player 1';
-    if (profile && profile.stats.playerName !== trimmed) {
-      await syncProfileProgress({ playerName: trimmed });
-    } else {
-      const res = await apiClient.getProfile();
-      if (res.ok && res.data) setProfile(res.data);
+    const res = await apiClient.getProfile();
+    if (res.ok && res.data) {
+      setProfile(res.data);
+      setShowProfile(true);
     }
-    setShowProfile(true);
-  }, [playerName, profile, syncProfileProgress]);
+  }, []);
 
   const handleResetProfile = useCallback(async () => {
     const res = await apiClient.resetProfile();
@@ -179,25 +182,29 @@ export default function App() {
     }
   }, []);
 
-  const handleNameChange = useCallback(
-    (name: string) => {
-      setPlayerName(name);
-      if (profile) {
-        setProfile((prev) =>
-          prev
-            ? {
-                ...prev,
-                stats: {
-                  ...prev.stats,
-                  playerName: name.trim().slice(0, 20) || 'Player 1',
-                },
-              }
-            : prev
-        );
+  useEffect(() => {
+    const syncFullscreen = () => {
+      setIsFullscreen(document.fullscreenElement === document.documentElement);
+      setFullscreenError(null);
+    };
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
+
+  const handleToggleFullscreen = useCallback(async () => {
+    const exiting = document.fullscreenElement === document.documentElement;
+    setFullscreenError(null);
+    try {
+      if (exiting) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
       }
-    },
-    [profile]
-  );
+    } catch (error) {
+      console.warn('Could not change game fullscreen mode.', error);
+      setFullscreenError(exiting ? 'Could not exit full screen.' : 'Full screen is unavailable in this tab.');
+    }
+  }, []);
 
   // Sync document.body.dataset.state for shell hygiene & testing
   useEffect(() => {
@@ -217,7 +224,7 @@ export default function App() {
       !musicMuted &&
       !showHowTo &&
       !showProfile &&
-      inspectorTab === null
+      inspectorView === null
     ) {
       soundEngine.startMusic();
     } else {
@@ -232,7 +239,7 @@ export default function App() {
     screen,
     showHowTo,
     showProfile,
-    inspectorTab,
+    inspectorView,
   ]);
 
   // Bootstrap health check, initial best score, and browser-cached profile
@@ -267,7 +274,7 @@ export default function App() {
 
       const res = await apiClient.submitScore({
         sessionId: finalState.sessionId,
-        playerName: playerName.trim() || 'Player 1',
+        playerName,
         mode: finalState.mode,
         difficulty: finalState.difficulty,
         score: Math.round(finalState.score),
@@ -292,7 +299,7 @@ export default function App() {
           ? finalState.stage
           : undefined;
       void syncProfileProgress({
-        playerName: playerName.trim() || 'Player 1',
+        playerName,
         mode: finalState.mode,
         difficulty: finalState.difficulty,
         score: Math.round(finalState.score),
@@ -362,7 +369,7 @@ export default function App() {
       });
 
       void syncProfileProgress({
-        playerName: playerName.trim() || 'Player 1',
+        playerName,
         gameStarted: stage === 1 && carryScore === 0,
         mode,
         difficulty,
@@ -424,7 +431,7 @@ export default function App() {
 
   // Main requestAnimationFrame simulation & Canvas2D render loop (clamped dt <= 0.05s)
   useEffect(() => {
-    if (screen !== 'playing' || inspectorTab !== null || showHowTo || showProfile) {
+    if (screen !== 'playing' || inspectorView !== null || showHowTo || showProfile) {
       heldDirRef.current = null;
       dasAccumRef.current = 0;
       dasActiveRef.current = false;
@@ -683,7 +690,7 @@ export default function App() {
     return () => cancelAnimationFrame(rafId);
   }, [
     screen,
-    inspectorTab,
+    inspectorView,
     showHowTo,
     showProfile,
     handleMove,
@@ -718,26 +725,10 @@ export default function App() {
         return;
       }
 
-      if (inspectorTab !== null) {
-        if (e.key === 'Escape') {
-          setInspectorTab(null);
-        }
-        return;
-      }
-
-      // Ignore text input typing on title screen
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
-      ) {
-        if (e.key === 'Enter' && screenRef.current === 'title') {
-          e.preventDefault();
-          void startNewRun(selectedModeRef.current, selectedDifficultyRef.current, 1, 0);
-        }
-        return;
-      }
+      if (inspectorView !== null) return;
 
       if (screenRef.current === 'title') {
+        if (e.target instanceof Element && e.target.closest('button, a')) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           void startNewRun(selectedModeRef.current, selectedDifficultyRef.current, 1, 0);
@@ -866,7 +857,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [
-    inspectorTab,
+    inspectorView,
     showHowTo,
     showProfile,
     startNewRun,
@@ -880,7 +871,7 @@ export default function App() {
     const canHandleGesture = (target: EventTarget | null): boolean => {
       if (screenRef.current !== 'playing') return false;
       if (stateRef.current.phase !== 'falling') return false;
-      if (inspectorTab !== null || showHowTo || showProfile) return false;
+      if (inspectorView !== null || showHowTo || showProfile) return false;
       if (!(target instanceof Element)) return true;
       if (
         target.closest(
@@ -1021,7 +1012,7 @@ export default function App() {
       window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('touchcancel', onCancel);
     };
-  }, [inspectorTab, showHowTo, showProfile, handleMove, handleRotate, handleHardDrop]);
+  }, [inspectorView, showHowTo, showProfile, handleMove, handleRotate, handleHardDrop]);
 
   const handleTogglePause = useCallback(
     () => setScreen((s) => (s === 'playing' ? 'paused' : s === 'paused' ? 'playing' : s)),
@@ -1074,7 +1065,7 @@ export default function App() {
     setSwipeThresholdPx(clamped);
   }, []);
 
-  const hasOverlay = inspectorTab !== null || showHowTo || showProfile;
+  const hasOverlay = inspectorView !== null || showHowTo || showProfile;
 
   return (
     <>
@@ -1083,15 +1074,13 @@ export default function App() {
           selectedMode={selectedMode}
           selectedDifficulty={selectedDifficulty}
           musicTrack={musicTrack}
-          playerName={playerName}
           onSelectMode={setSelectedMode}
           onSelectDifficulty={setSelectedDifficulty}
           onSelectMusicTrack={setMusicTrack}
-          onChangePlayerName={handleNameChange}
           onStartGame={() => void startNewRun(selectedMode, selectedDifficulty, 1, 0)}
           onOpenHowTo={() => setShowHowTo(true)}
           onOpenProfile={() => void handleOpenProfile()}
-          onOpenInspector={(tab) => setInspectorTab(tab)}
+          onOpenInspector={setInspectorView}
         />
       ) : (
         <GameHud
@@ -1103,6 +1092,8 @@ export default function App() {
           musicMuted={musicMuted}
           sfxMuted={sfxMuted}
           musicTrack={musicTrack}
+          isFullscreen={isFullscreen}
+          onToggleFullscreen={canFullscreen ? handleToggleFullscreen : undefined}
           onTogglePause={handleTogglePause}
           onRestart={handleRestartStage}
           onToggleMusic={handleToggleMusic}
@@ -1139,7 +1130,7 @@ export default function App() {
           }
           onOpenHowTo={() => setShowHowTo(true)}
           onOpenProfile={() => void handleOpenProfile()}
-          onOpenRecords={() => setInspectorTab('scores')}
+          onOpenRecords={() => setInspectorView('scores')}
           onRestartStage={handleRestartStage}
           onRestart={() =>
             void startNewRun(gameState.mode, gameState.difficulty, 1, 0)
@@ -1151,6 +1142,11 @@ export default function App() {
             clearSpriteBankCache();
             lastAnalyzedGridRef.current = null;
             setBoardAnalytics(null);
+            if (document.fullscreenElement === document.documentElement) {
+              void handleToggleFullscreen();
+            } else {
+              setFullscreenError(null);
+            }
             window.scrollTo({ top: 0, behavior: 'auto' });
             setScreen('title');
           }}
@@ -1164,27 +1160,29 @@ export default function App() {
           profile={profile}
           swipeThresholdPx={swipeThresholdPx}
           onChangeSwipeThreshold={handleChangeSwipeThreshold}
-          onChangePlayerName={handleNameChange}
           onResetProfile={() => void handleResetProfile()}
-          onClose={() => {
-            setShowProfile(false);
-            const trimmed = playerName.trim() || 'Player 1';
-            if (profile.stats.playerName !== trimmed) {
-              void syncProfileProgress({ playerName: trimmed });
-            }
-          }}
+          onClose={() => setShowProfile(false)}
         />
       )}
 
-      {inspectorTab !== null && (
+      {inspectorView !== null && (
         <ApiInspectorModal
-          initialTab={inspectorTab}
-          onClose={() => setInspectorTab(null)}
+          view={inspectorView}
+          onClose={() => setInspectorView(null)}
         />
+      )}
+
+      {fullscreenError && (
+        <p
+          role="status"
+          className="pointer-events-none fixed inset-x-4 bottom-4 z-30 mx-auto w-fit rounded-xl border-2 border-[#163042] bg-[#FFFDF7] px-4 py-2 text-center text-sm font-bold text-[#163042]"
+        >
+          {fullscreenError}
+        </p>
       )}
 
       {/* Non-blocking Achievement Unlock Toast */}
-      {toastBadges.length > 0 && !showProfile && !showHowTo && inspectorTab === null && (
+      {toastBadges.length > 0 && !hasOverlay && (
         <div
           role="status"
           aria-live="polite"

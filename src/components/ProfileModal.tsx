@@ -28,7 +28,6 @@ interface ProfileModalProps {
   profile: ProfileResponse;
   swipeThresholdPx: number;
   onChangeSwipeThreshold: (thresholdPx: number) => void;
-  onChangePlayerName: (name: string) => void;
   onResetProfile: () => void;
   onClose: () => void;
 }
@@ -93,13 +92,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   profile,
   swipeThresholdPx,
   onChangeSwipeThreshold,
-  onChangePlayerName,
   onResetProfile,
   onClose,
 }) => {
   const [confirmReset, setConfirmReset] = useState(false);
   const [mascotFailed, setMascotFailed] = useState(false);
-  const { stats, achievements, unlockedCount, totalCount, rankTitle } = profile;
+  const { stats, achievements, unlockedCount, rankTitle } = profile;
   const sensitivityLabel = getSensitivityLabel(swipeThresholdPx);
 
   return (
@@ -154,61 +152,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
         {/* Scrollable Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-          {/* Doctor Name & Browser Reset Bar */}
-          <div className="flex flex-col gap-3 rounded-2xl border-2 border-[#D6EAEF] bg-[#F4FBFD] p-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="sm:w-64">
-              <label
-                htmlFor="profile-doctor-name"
-                className="block text-xs font-extrabold uppercase tracking-wide text-[#4A6B82]"
-              >
-                Doctor Name
-              </label>
-              <input
-                id="profile-doctor-name"
-                type="text"
-                maxLength={20}
-                value={stats.playerName}
-                onChange={(e) => onChangePlayerName(e.target.value)}
-                placeholder="Player 1"
-                className="mt-1.5 w-full rounded-xl border-2 border-[#B8D4DD] bg-white px-3 py-1.5 text-sm font-bold text-[#163042] focus:border-[#163042] focus:outline-none"
-              />
-            </div>
-
-            <div className="flex items-center gap-2">
-              {!confirmReset ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#CC2336]/40 bg-white px-3 py-2 text-xs font-bold text-[#CC2336] hover:border-[#CC2336] hover:bg-[#FFF0F1] cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Reset Progress
-                </button>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-[#CC2336]">Reset all badges?</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onResetProfile();
-                      setConfirmReset(false);
-                    }}
-                    className="rounded-lg border-2 border-[#163042] bg-[#FF4D5A] px-2.5 py-1 text-xs font-extrabold text-white cursor-pointer"
-                  >
-                    Yes, Reset
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(false)}
-                    className="rounded-lg border border-[#B8D4DD] bg-white px-2.5 py-1 text-xs font-bold text-[#355368] cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-
           {/* Touchscreen Swipe Sensitivity Setting */}
           <div
             data-testid="touch-sensitivity-panel"
@@ -352,12 +295,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
           {/* Milestones & Achievements */}
           <div>
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="font-display text-lg font-bold text-[#163042]">
-                Clinic Milestones &amp; Badges
+                Milestone Badges
               </h3>
-              <span className="font-mono-num text-xs font-extrabold text-[#355368]">
-                {unlockedCount} / {totalCount} Unlocked
+              <span className="shrink-0 text-xs font-extrabold text-[#355368]">
+                {unlockedCount} earned
               </span>
             </div>
 
@@ -430,14 +373,42 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t-2 border-[#D6EAEF] bg-[#F4FBFD] px-6 py-3.5 rounded-b-3xl">
-          <span className="text-xs font-semibold text-[#4A6B82]">
-            All clinic badges and stats are saved locally on this device.
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-3xl border-t border-[#D6EAEF] bg-[#F4FBFD] px-4 py-3 sm:px-6">
+          {confirmReset ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-[#CC2336]">Reset all progress?</span>
+              <button
+                type="button"
+                onClick={() => {
+                  onResetProfile();
+                  setConfirmReset(false);
+                }}
+                className="min-h-11 rounded-xl border border-[#163042] bg-[#FFF0F1] px-2.5 text-xs font-extrabold text-[#CC2336] cursor-pointer"
+              >
+                Yes, Reset
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmReset(false)}
+                className="min-h-11 rounded-xl border border-[#B8D4DD] bg-white px-2.5 text-xs font-bold text-[#355368] cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmReset(true)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#B8D4DD] bg-white px-3 text-xs font-bold text-[#CC2336] hover:bg-[#FFF0F1] cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Reset Progress
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border-2 border-[#163042] bg-[#2B95FF] px-5 py-2 font-display text-sm font-bold text-white shadow-[0_3px_0_#163042] cursor-pointer"
+            className="ml-auto min-h-11 rounded-xl border-2 border-[#163042] bg-[#0E66C4] px-5 font-display text-sm font-bold text-white shadow-[0_3px_0_#163042] cursor-pointer"
           >
             Done
           </button>

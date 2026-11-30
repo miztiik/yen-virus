@@ -40,6 +40,11 @@ test('REST API rejects invalid score submission with 400 Zod validation failure'
 });
 
 test('REST API persists and filters leaderboard scores', async () => {
+  const initial = await apiClient.getScores('all');
+  assert.ok(initial.data?.entries.length);
+  const initialScores = initial.data.entries.map(({ score }) => score);
+  assert.deepEqual(initialScores, [...initialScores].sort((a, b) => b - a));
+
   const sess = await apiClient.createSession({ mode: 'timed', difficulty: 'fast', stage: 1 });
   assert.ok(sess.data);
 

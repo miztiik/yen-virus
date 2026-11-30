@@ -12,11 +12,9 @@ interface TitleScreenProps {
   selectedMode: GameMode;
   selectedDifficulty: Difficulty;
   musicTrack: MusicTrack;
-  playerName: string;
   onSelectMode: (mode: GameMode) => void;
   onSelectDifficulty: (diff: Difficulty) => void;
   onSelectMusicTrack: (track: MusicTrack) => void;
-  onChangePlayerName: (name: string) => void;
   onStartGame: () => void;
   onOpenHowTo: () => void;
   onOpenProfile: () => void;
@@ -27,11 +25,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   selectedMode,
   selectedDifficulty,
   musicTrack,
-  playerName,
   onSelectMode,
   onSelectDifficulty,
   onSelectMusicTrack,
-  onChangePlayerName,
   onStartGame,
   onOpenHowTo,
   onOpenProfile,
@@ -151,7 +147,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 </p>
               </div>
 
-              {/* Difficulty & Player Name Row */}
+              {/* Difficulty & Music */}
               <div className="mt-4 flex flex-col gap-4 border-t border-[#D6EAEF] pt-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <span className="block text-xs font-extrabold uppercase tracking-wide text-[#4A6B82]">
@@ -205,24 +201,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                       );
                     })}
                   </div>
-                </div>
-
-                <div className="sm:w-40">
-                  <label
-                    htmlFor="clinic-player-name"
-                    className="block text-xs font-extrabold uppercase tracking-wide text-[#4A6B82]"
-                  >
-                    Doctor Name
-                  </label>
-                  <input
-                    id="clinic-player-name"
-                    type="text"
-                    maxLength={20}
-                    value={playerName}
-                    onChange={(e) => onChangePlayerName(e.target.value)}
-                    placeholder="Player 1"
-                    className="mt-1.5 w-full rounded-xl border-2 border-[#B8D4DD] bg-white px-3 py-1.5 text-sm font-bold text-[#163042] focus:border-[#163042] focus:outline-none"
-                  />
                 </div>
               </div>
             </section>

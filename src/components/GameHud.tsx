@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Maximize,
+  Minimize,
   Music,
   Pause,
   RotateCcw,
@@ -28,6 +30,8 @@ interface GameHudProps {
   musicMuted: boolean;
   sfxMuted: boolean;
   musicTrack: MusicTrack;
+  isFullscreen: boolean;
+  onToggleFullscreen?: () => void;
   onTogglePause: () => void;
   onRestart: () => void;
   onToggleMusic: () => void;
@@ -59,6 +63,8 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
   musicMuted,
   sfxMuted,
   musicTrack,
+  isFullscreen,
+  onToggleFullscreen,
   onTogglePause,
   onRestart,
   onToggleMusic,
@@ -146,11 +152,28 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
     state.initialViruses > 0
       ? Math.round(((state.initialViruses - state.virusesRemaining) / state.initialViruses) * 100)
       : 100;
+  const fullscreenLabel = isFullscreen ? 'Exit full screen' : 'Full screen';
+  const FullscreenIcon = isFullscreen ? Minimize : Maximize;
+  const fullscreenButton = onToggleFullscreen && (
+    <button
+      type="button"
+      aria-label={fullscreenLabel}
+      title={fullscreenLabel}
+      onClick={(event) => {
+        if (event.detail > 0) event.currentTarget.blur();
+        onToggleFullscreen();
+      }}
+      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-[#163042] bg-[#FFFDF7] px-2 text-xs font-extrabold text-[#163042] shadow-[0_3px_0_#163042] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163042] lg:min-h-10 lg:px-3"
+    >
+      <FullscreenIcon className="h-4 w-4" aria-hidden="true" />
+      <span className="hidden min-[380px]:inline">{fullscreenLabel}</span>
+    </button>
+  );
 
   return (
     <div
       inert={paused}
-      className="relative flex h-dvh w-full flex-col overflow-x-hidden bg-[#E6F7F4] lg:h-auto lg:min-h-screen"
+      className="relative flex h-svh w-full flex-col overflow-x-hidden bg-[#E6F7F4] max-lg:touch-none max-lg:overflow-hidden lg:h-auto lg:min-h-screen"
     >
       {!bgFailed && (
         <img
@@ -164,8 +187,9 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
         />
       )}
 
-      {/* Desktop Controls (Sound Menu, Restart, Pause Menu) */}
+      {/* Desktop Controls */}
       <div className="relative z-20 hidden items-center justify-end gap-2 px-6 pt-3 lg:flex">
+        {fullscreenButton}
         <div ref={audioMenuRef} data-audio-menu="true" className="relative">
           <button
             type="button"
@@ -281,7 +305,7 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
         </button>
       </div>
 
-      <header className="relative z-20 mx-auto flex w-full max-w-xl shrink-0 items-center gap-3 px-4 pt-2 pb-1 text-[#163042] lg:hidden">
+      <header className="relative z-20 mx-auto flex w-full max-w-xl shrink-0 items-center gap-2 px-3 pt-2 pb-1 text-[#163042] sm:gap-3 sm:px-4 lg:hidden">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-1.5">
             <span className="text-sm font-extrabold">Score</span>
@@ -306,6 +330,8 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
           </span>
           <NextCapsulePreview colors={state.nextCapsule} compact />
         </div>
+
+        {fullscreenButton}
 
         <button
           ref={settingsButtonRef}
