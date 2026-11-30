@@ -188,8 +188,9 @@ export function createInitialGameState(params: {
       70,
       diffConfig.baseViruses + (stage - 1) * (mode === 'classic' ? 4 : 2)
     );
-    const minRow = Math.max(5, 11 - Math.min(5, Math.floor((stage - 1) / 2) + (difficulty === 'fast' ? 2 : difficulty === 'normal' ? 1 : 0)));
-    const populated = populateRandomViruses(grid, virusCount, minRow, rng, seq);
+    const difficultyDepth = difficulty === 'fast' ? 2 : difficulty === 'normal' ? 1 : 0;
+    const spawnDepth = 5 + Math.min(5, Math.floor((stage - 1) / 2) + difficultyDepth);
+    const populated = populateRandomViruses(grid, virusCount, BOARD_ROWS - spawnDepth, rng, seq);
     grid = populated.grid;
     seq = populated.nextSeq;
   }
@@ -890,7 +891,7 @@ export function stepResolution(
       const nextScore = state.score + bonus;
       const diffConfig = DIFFICULTY_CONFIGS[state.difficulty];
       const virusTarget = Math.min(44, diffConfig.baseViruses + nextWave * 2);
-      const populated = populateRandomViruses(state.grid, virusTarget, 7, rng, state.nextEntitySeq);
+      const populated = populateRandomViruses(state.grid, virusTarget, BOARD_ROWS - 9, rng, state.nextEntitySeq);
       const withWave: GameEngineState = {
         ...state,
         grid: populated.grid,
@@ -994,7 +995,7 @@ export function triggerInfiniteSurge(
     }
   }
 
-  // Add viruses in bottom row (row 15) leaving half the columns open
+  // Add viruses on the floor, leaving half the columns open.
   let seq = state.nextEntitySeq;
   const allCols = Array.from({ length: BOARD_COLS }, (_, i) => i);
   for (let i = allCols.length - 1; i > 0; i--) {

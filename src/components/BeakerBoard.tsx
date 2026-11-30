@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import type { GameEngineState, PlayPhase, PopBurst } from '../game/types';
+import { BOARD_ROWS, type GameEngineState, type PlayPhase, type PopBurst } from '../game/types';
 import {
   BOARD_H,
   BOARD_W,
@@ -68,6 +68,7 @@ const BEAKER_SIZE: React.CSSProperties & { '--beaker-ratio': number } = {
   aspectRatio: `${BOARD_W} / ${BOARD_H}`,
   '--beaker-ratio': BOARD_W / BOARD_H,
 };
+const TICK_ROWS = Array.from({ length: Math.floor((BOARD_ROWS - 1) / 4) }, (_, index) => (index + 1) * 4);
 
 export const BeakerBoard = React.memo(
   React.forwardRef<BeakerBoardHandle, BeakerBoardProps>(({ state, paused = false }, ref) => {
@@ -527,7 +528,7 @@ export const BeakerBoard = React.memo(
               stroke="#163042"
               strokeWidth={3.5}
             />
-            {[4, 8, 12].map((r) => (
+            {TICK_ROWS.map((r) => (
               <line
                 key={r}
                 x1={GRID_X - 10}
