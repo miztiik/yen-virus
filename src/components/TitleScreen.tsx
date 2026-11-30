@@ -13,8 +13,6 @@ interface TitleScreenProps {
   selectedDifficulty: Difficulty;
   musicTrack: MusicTrack;
   playerName: string;
-  unlockedBadgesCount: number;
-  totalBadgesCount: number;
   onSelectMode: (mode: GameMode) => void;
   onSelectDifficulty: (diff: Difficulty) => void;
   onSelectMusicTrack: (track: MusicTrack) => void;
@@ -30,8 +28,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   selectedDifficulty,
   musicTrack,
   playerName,
-  unlockedBadgesCount,
-  totalBadgesCount,
   onSelectMode,
   onSelectDifficulty,
   onSelectMusicTrack,
@@ -108,9 +104,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               >
                 <Award className="h-4 w-4 text-[#0F9D8A]" aria-hidden="true" />
                 <span>Profile</span>
-                <span className="font-mono-num rounded-lg bg-[#E6F7F4] px-1.5 py-0.5 text-xs font-extrabold text-[#0F766E]">
-                  {unlockedBadgesCount}/{totalBadgesCount}
-                </span>
               </button>
             </div>
 
