@@ -1,0 +1,363 @@
+import React, { useMemo } from 'react';
+import { Award, BookOpen, ClipboardList, Home, Play, RotateCcw } from 'lucide-react';
+import type { MusicTrack } from '../api/storage';
+import drMascot from '../assets/images/dr_oomi_mascot_1795603304464.jpg';
+import type { GameEngineState } from '../game/types';
+
+interface StatusModalProps {
+  kind: 'paused' | 'won' | 'lost';
+  state: GameEngineState;
+  scoreSaved: boolean;
+  unlockedBadges?: string[];
+  musicTrack?: MusicTrack;
+  onToggleMusicTrack?: () => void;
+  onResume?: () => void;
+  onNextStage?: () => void;
+  onOpenHowTo?: () => void;
+  onOpenProfile?: () => void;
+  onOpenRecords?: () => void;
+  onRestart: () => void;
+  onGoTitle: () => void;
+}
+
+const WIN_CHEERS = [
+  {
+    badge: 'Sparkling!',
+    message: 'Dr. Oomi is doing a happy bear dance—every germ is gone!',
+  },
+  {
+    badge: 'Superstar Cure!',
+    message: 'Pure clinic magic! Your vitamin capsule aim was spot-on!',
+  },
+  {
+    badge: 'Tip-Top Tonic!',
+    message: 'Shiny clean beaker! Ready to tackle the next checkup?',
+  },
+  {
+    badge: 'Radiant!',
+    message: 'Way to go, Doc! Those bouncy viruses didn’t stand a chance!',
+  },
+  {
+    badge: 'Marvelous!',
+    message: 'Brilliant prescription! Every single color popped in style!',
+  },
+  {
+    badge: 'Zesty & Bright!',
+    message: 'What a dazzling sweep! The whole lab is cheering for you!',
+  },
+  {
+    badge: 'Splendid!',
+    message: 'Golden-star bedside manner—cleanest bottle in the clinic!',
+  },
+  {
+    badge: 'Unstoppable!',
+    message: 'High-fives from Dr. Oomi! Your puzzle instincts are glowing!',
+  },
+];
+
+const LOSS_CHEERS = [
+  {
+    badge: 'Plucky Effort!',
+    message: 'Those bouncy germs got tricky—grab a fresh capsule and try again!',
+  },
+  {
+    badge: 'Awesome Hustle!',
+    message: 'Dr. Oomi believes in you—every shift makes your combos sharper!',
+  },
+  {
+    badge: 'Brave & Bright!',
+    message: 'So close, Doc! Ready for a sparkling comeback round?',
+  },
+  {
+    badge: 'Sunny Spirit!',
+    message: 'Warming up the beaker! One more go and you’ll clear the bottle!',
+  },
+  {
+    badge: 'Spirited Try!',
+    message: 'Great reflexes out there! Shake off the fizz and jump right back in!',
+  },
+  {
+    badge: 'Cheerful Grit!',
+    message: 'Even Dr. Oomi spills a tonic sometimes—next round is yours!',
+  },
+  {
+    badge: 'Valiant Shift!',
+    message: 'Lovely capsule drops! Line up one big cascade and watch them pop!',
+  },
+  {
+    badge: 'Upbeat & Ready!',
+    message: 'Fresh vitamins are chilled and waiting—you’ve got this!',
+  },
+];
+
+function hashSeed(input: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+export const StatusModal: React.FC<StatusModalProps> = ({
+  kind,
+  state,
+  scoreSaved,
+  unlockedBadges = [],
+  musicTrack,
+  onToggleMusicTrack,
+  onResume,
+  onNextStage,
+  onOpenHowTo,
+  onOpenProfile,
+  onOpenRecords,
+  onRestart,
+  onGoTitle,
+}) => {
+  const isPaused = kind === 'paused';
+  const isWon = kind === 'won';
+
+  // Pick one static cheerful adjective & message per completed game (does NOT auto-rotate mid-screen)
+  const activeCheer = useMemo(() => {
+    const cheers = isWon ? WIN_CHEERS : LOSS_CHEERS;
+    const idx =
+      hashSeed(`${state.sessionId}-${kind}-${Math.round(state.score)}-${state.virusesCleared}`) %
+      cheers.length;
+    return cheers[idx];
+  }, [isWon, kind, state.sessionId, state.score, state.virusesCleared]);
+
+  let heading = 'Clinic Menu';
+  let subtext = 'Take a breather! Your capsule is waiting safely.';
+  if (isWon) {
+    heading = state.mode === 'timed' ? 'Time Up — Great Run!' : 'All Germs Cured!';
+    subtext =
+      state.mode === 'classic' || state.mode === 'puzzle'
+        ? `Stage ${state.stage} cleared cleanly.`
+        : 'Fantastic clinic reflex run!';
+  } else if (kind === 'lost') {
+    heading = state.mode === 'timed' ? 'Time Up!' : state.mode === 'sprint' ? 'Sprint Finished!' : 'Beaker Overflow!';
+    if (state.mode === 'sprint') {
+      const totalSec = Math.max(0, Math.floor(state.elapsedMs / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      subtext = `Survived ${m}:${s.toString().padStart(2, '0')} up to Speed Lv ${state.sprintLevel}!`;
+    } else {
+      subtext =
+        state.mode === 'puzzle' && state.capsuleBudget !== null && state.capsulesUsed >= state.capsuleBudget
+          ? 'Out of capsules for this puzzle stage.'
+          : 'The beaker reached the top neck. Try another prescription!';
+    }
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="status-modal-title"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#163042]/55 p-4"
+    >
+      <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border-2 border-[#163042] bg-[#FFFDF7] p-6 shadow-[0_10px_0_#163042]">
+        <div className="flex items-start gap-3.5">
+          {!isPaused && (
+            <img
+              src={drMascot}
+              alt="Dr. Oomi cheering"
+              className="h-12 w-12 shrink-0 rounded-2xl border-2 border-[#163042] object-cover"
+            />
+          )}
+          <div className="min-w-0">
+            <h2 id="status-modal-title" className="font-display text-2xl leading-tight font-bold text-[#163042]">
+              {heading}
+            </h2>
+            <p className="mt-0.5 text-sm font-semibold text-[#355368]">{subtext}</p>
+            {!isPaused && (
+              <p
+                data-testid="end-cheer-banner"
+                className="cheer-fade mt-1.5 text-xs font-bold leading-snug text-[#0F766E]"
+              >
+                <span className="font-extrabold text-[#163042]">{activeCheer.badge}</span>{' '}
+                {activeCheer.message}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Clean Unified Stats Strip */}
+        <div className="mt-5 grid grid-cols-3 divide-x divide-[#D6EAEF] rounded-2xl border border-[#D6EAEF] bg-[#F4FBFD] py-3 text-center">
+          <div className="px-2">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#4A6B82]">
+              Score
+            </div>
+            <div className="font-mono-num mt-0.5 text-lg font-bold text-[#163042]">
+              {Math.round(state.score).toLocaleString()}
+            </div>
+          </div>
+
+          <div className="px-2">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#4A6B82]">
+              Cured
+            </div>
+            <div className="font-mono-num mt-0.5 text-lg font-bold text-[#163042]">
+              {state.virusesCleared}
+            </div>
+          </div>
+
+          <div className="px-2">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#4A6B82]">
+              Max Combo
+            </div>
+            <div className="font-mono-num mt-0.5 text-lg font-bold text-[#163042]">
+              x{Math.max(1, state.maxCombo)}
+            </div>
+          </div>
+        </div>
+
+        {unlockedBadges.length > 0 && (
+          <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-[#E5C148] bg-[#FFF8D6] px-3 py-2 text-xs font-bold text-[#163042]">
+            <span className="truncate">Unlocked: {unlockedBadges.join(', ')}</span>
+            {onOpenProfile && (
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                className="shrink-0 font-extrabold text-[#0E66C4] underline cursor-pointer"
+              >
+                Profile
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="mt-5 flex flex-col gap-2.5">
+          {isPaused && (
+            <>
+              <div className="grid grid-cols-3 gap-2">
+                {onOpenHowTo && (
+                  <button
+                    type="button"
+                    onClick={onOpenHowTo}
+                    className="inline-flex flex-col items-center justify-center gap-1 rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-2 py-2 text-xs font-bold text-[#163042] hover:border-[#163042] cursor-pointer"
+                  >
+                    <BookOpen className="h-4 w-4" aria-hidden="true" />
+                    <span>How to Play</span>
+                  </button>
+                )}
+                {onOpenProfile && (
+                  <button
+                    type="button"
+                    onClick={onOpenProfile}
+                    className="inline-flex flex-col items-center justify-center gap-1 rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-2 py-2 text-xs font-bold text-[#163042] hover:border-[#163042] cursor-pointer"
+                  >
+                    <Award className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
+                    <span>Profile</span>
+                  </button>
+                )}
+                {onOpenRecords && (
+                  <button
+                    type="button"
+                    onClick={onOpenRecords}
+                    className="inline-flex flex-col items-center justify-center gap-1 rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-2 py-2 text-xs font-bold text-[#163042] hover:border-[#163042] cursor-pointer"
+                  >
+                    <ClipboardList className="h-4 w-4 text-[#0E66C4]" aria-hidden="true" />
+                    <span>Records</span>
+                  </button>
+                )}
+              </div>
+
+              {musicTrack && onToggleMusicTrack && (
+                <button
+                  type="button"
+                  onClick={onToggleMusicTrack}
+                  className="inline-flex w-full items-center justify-between rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-3.5 py-2 text-xs font-bold text-[#163042] cursor-pointer"
+                >
+                  <span>Clinic Music</span>
+                  <span className="rounded-md bg-[#FFE885] px-2 py-0.5 text-[11px] font-extrabold text-[#163042]">
+                    {musicTrack === 'soft' ? 'Soft Playful' : 'Playful Clinic'}
+                  </span>
+                </button>
+              )}
+            </>
+          )}
+
+          {isPaused && onResume && (
+            <button
+              type="button"
+              onClick={onResume}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#163042] bg-[#2B95FF] px-5 py-3 font-display text-lg font-bold text-white shadow-[0_4px_0_#163042] cursor-pointer"
+            >
+              <Play className="h-5 w-5 fill-current" aria-hidden="true" />
+              Resume Game
+            </button>
+          )}
+
+          {isWon && onNextStage && (state.mode === 'classic' || state.mode === 'puzzle') ? (
+            <>
+              <button
+                type="button"
+                data-start="true"
+                onClick={onNextStage}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#163042] bg-[#2B95FF] px-5 py-3 font-display text-lg font-bold text-white shadow-[0_4px_0_#163042] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
+              >
+                <Play className="h-5 w-5 fill-current" aria-hidden="true" />
+                Next Stage ({state.stage + 1})
+              </button>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={onRestart}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#C6DCE6] bg-white px-3 py-2.5 text-sm font-bold text-[#163042] hover:border-[#163042] cursor-pointer"
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  <span>Play Again</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onGoTitle}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#C6DCE6] bg-white px-3 py-2.5 text-sm font-bold text-[#355368] hover:border-[#163042] hover:text-[#163042] cursor-pointer"
+                >
+                  <Home className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
+                  <span>Home</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              {!isPaused && (
+                <button
+                  type="button"
+                  data-start="true"
+                  onClick={onRestart}
+                  className="play-again-cta inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#163042] bg-[#FF4D5A] px-5 py-3 font-display text-lg font-bold text-white shadow-[0_4px_0_#163042] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer"
+                >
+                  <RotateCcw className="play-again-icon h-5 w-5" aria-hidden="true" />
+                  <span>Play Again</span>
+                </button>
+              )}
+
+              <div className={isPaused ? 'grid grid-cols-2 gap-2.5' : ''}>
+                {isPaused && (
+                  <button
+                    type="button"
+                    onClick={onRestart}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#C6DCE6] bg-white px-3 py-2.5 text-sm font-bold text-[#163042] hover:border-[#163042] cursor-pointer"
+                  >
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    <span>Restart</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onGoTitle}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#C6DCE6] bg-white px-3 py-2.5 text-sm font-bold text-[#355368] hover:border-[#163042] hover:text-[#163042] cursor-pointer"
+                >
+                  <Home className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
+                  <span>Pop Back Home</span>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

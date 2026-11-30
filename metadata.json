@@ -1,0 +1,6 @@
+{
+  "name": "PillPop Clinic",
+  "description": "Playful offline-ready Dr. Mario-inspired puzzle game powered by D3.js, TypeScript, and Zod-validated in-browser REST contracts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
