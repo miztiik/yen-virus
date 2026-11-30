@@ -1,5 +1,5 @@
 export const BOARD_COLS = 14;
-export const BOARD_ROWS = 16;
+export const BOARD_ROWS = 28;
 
 export type VirusColor = 'red' | 'yellow' | 'blue';
 export type GameMode = 'classic' | 'timed' | 'infinite' | 'sprint' | 'puzzle';

@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Hand,
   Music,
   Pause,
   RotateCcw,
+  Settings,
   Sparkles,
   Trophy,
   Volume2,
@@ -15,6 +15,7 @@ import drMascot from '../assets/images/dr_oomi_mascot_1795603304464.jpg';
 import { getColorCounts } from '../game/engine';
 import type { Difficulty, GameEngineState, VirusColor } from '../game/types';
 import { BeakerBoard, type BeakerBoardHandle } from './BeakerBoard';
+import { FallSpeedControl, getFallSpeedLabel } from './FallSpeedControl';
 import { NextCapsulePreview } from './NextCapsulePreview';
 import { ScoreSparkline } from './ScoreSparkline';
 
@@ -34,16 +35,6 @@ interface GameHudProps {
   onToggleSfx: () => void;
   onChangeDifficulty: (diff: Difficulty) => void;
 }
-
-const HUD_DIFFICULTY_OPTIONS: Array<{
-  id: Difficulty;
-  label: string;
-  activeClass: string;
-}> = [
-  { id: 'easy', label: 'Easy', activeClass: 'bg-[#7CE8D8] text-[#163042]' },
-  { id: 'normal', label: 'Medium', activeClass: 'bg-[#FFE885] text-[#163042]' },
-  { id: 'fast', label: 'Hard', activeClass: 'bg-[#FF6B78] text-white' },
-];
 
 function formatClock(ms: number): string {
   const totalSec = Math.max(0, Math.ceil(ms / 1000));
@@ -79,6 +70,8 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
   const [mascotFailed, setMascotFailed] = useState(false);
   const [audioMenuOpen, setAudioMenuOpen] = useState(false);
   const audioMenuRef = useRef<HTMLDivElement | null>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreSettingsFocus = useRef(false);
   const initialBestRef = useRef<{ sessionId: string; baseline: number }>({
     sessionId: state.sessionId,
     baseline: state.bestScore,
@@ -102,6 +95,13 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
     return () => window.removeEventListener('pointerdown', onOutside);
   }, [audioMenuOpen]);
 
+  useEffect(() => {
+    if (!paused && restoreSettingsFocus.current) {
+      settingsButtonRef.current?.focus({ preventScroll: true });
+      restoreSettingsFocus.current = false;
+    }
+  }, [paused]);
+
   const fallbackCounts = useMemo(
     () => (workerColorCounts ? workerColorCounts : getColorCounts(state.grid)),
     [workerColorCounts, state.grid]
@@ -110,6 +110,19 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
 
   const capsulesRemaining =
     state.capsuleBudget !== null ? Math.max(0, state.capsuleBudget - state.capsulesUsed) : null;
+  const secondsToSurge = Math.max(1, Math.ceil((state.surgeIntervalMs - state.surgeProgressMs) / 1000));
+  const speedLabel = getFallSpeedLabel(state.difficulty);
+
+  let mobileObjective: string | null = null;
+  if (state.timeRemainingMs !== null) {
+    mobileObjective = `Time ${formatClock(state.timeRemainingMs)}`;
+  } else if (state.mode === 'sprint') {
+    mobileObjective = `${formatElapsedClock(state.elapsedMs)} · Lv ${state.sprintLevel}`;
+  } else if (capsulesRemaining !== null) {
+    mobileObjective = `Capsules left ${capsulesRemaining}`;
+  } else if (state.mode === 'infinite') {
+    mobileObjective = `Surge in ${secondsToSurge}s`;
+  }
 
   const isNewBest =
     state.score > 0 &&
@@ -135,7 +148,10 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
       : 100;
 
   return (
-    <div className="relative flex min-h-screen w-full flex-col justify-between overflow-x-hidden bg-[#E6F7F4]">
+    <div
+      inert={paused}
+      className="relative flex h-dvh w-full flex-col overflow-x-hidden bg-[#E6F7F4] lg:h-auto lg:min-h-screen"
+    >
       {!bgFailed && (
         <img
           src={playBackdrop}
@@ -148,8 +164,8 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
         />
       )}
 
-      {/* Top-Right Consolidated Controls (Sound Menu, Restart, Pause Menu) */}
-      <div className="relative z-20 flex items-center justify-end gap-2 px-3 pt-2.5 sm:px-6 sm:pt-3">
+      {/* Desktop Controls (Sound Menu, Restart, Pause Menu) */}
+      <div className="relative z-20 hidden items-center justify-end gap-2 px-6 pt-3 lg:flex">
         <div ref={audioMenuRef} data-audio-menu="true" className="relative">
           <button
             type="button"
@@ -245,7 +261,7 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
           className="inline-flex h-10 items-center gap-1.5 rounded-xl border-2 border-[#163042] bg-[#FFFDF7] px-3 text-xs font-extrabold text-[#163042] shadow-[0_3px_0_#163042] cursor-pointer touch-manipulation"
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Restart</span>
+          <span>Restart</span>
         </button>
 
         <button
@@ -265,87 +281,65 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
         </button>
       </div>
 
-      {/* Mobile Compact Score, Viruses & Mid-Stage Speed Strip */}
-      <div className="relative z-10 mx-auto mt-1 flex w-full max-w-sm flex-col gap-1.5 px-4 lg:hidden">
-        <div className="flex items-center justify-between text-xs font-extrabold text-[#163042]">
-          <span className="inline-flex items-center gap-1">
-            Score <span className="font-mono-num text-sm">{Math.round(state.score).toLocaleString()}</span>
+      <header className="relative z-20 mx-auto flex w-full max-w-xl shrink-0 items-center gap-3 px-4 pt-2 pb-1 text-[#163042] lg:hidden">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-1.5">
+            <span className="text-sm font-extrabold">Score</span>
+            <span className="font-mono-num min-w-0 text-lg leading-tight font-bold [overflow-wrap:anywhere]">
+              {Math.round(state.score).toLocaleString()}
+            </span>
             {isNewBest && (
-              <span className="new-best-pop rounded-md border border-[#163042] bg-[#FFE885] px-1 py-0.5 text-[9px] font-extrabold text-[#163042]">
-                BEST!
+              <span className="new-best-pop self-center text-[#805000]">
+                <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="sr-only">New best score</span>
               </span>
             )}
-          </span>
-          <span>Viruses <span className="font-mono-num text-sm">{state.virusesRemaining}</span></span>
-          {state.timeRemainingMs !== null ? (
-            <span>Time <span className="font-mono-num text-sm">{formatClock(state.timeRemainingMs)}</span></span>
-          ) : state.mode === 'sprint' ? (
-            <span>Surv <span className="font-mono-num text-sm">{formatElapsedClock(state.elapsedMs)} · Lv{state.sprintLevel}</span></span>
-          ) : capsulesRemaining !== null ? (
-            <span>Pills <span className="font-mono-num text-sm">{capsulesRemaining}</span></span>
-          ) : (
-            <span>Stage <span className="font-mono-num text-sm">{state.stage}</span></span>
+          </div>
+          {mobileObjective && (
+            <p className="text-xs leading-tight font-extrabold tabular-nums text-[#355368]">{mobileObjective}</p>
           )}
         </div>
 
-        <div
-          role="group"
-          aria-label="Adjust fall speed mid-stage (mobile)"
-          className="flex items-center justify-between gap-2"
-        >
-          <span className="text-[10px] font-extrabold uppercase tracking-wide text-[#4A6B82]">
-            Speed
+        <div className="flex shrink-0 items-center gap-1 border-l border-[#163042]/25 pl-2">
+          <span aria-hidden="true" className="text-xs font-extrabold text-[#355368]">
+            Next
           </span>
-          <div className="grid flex-1 grid-cols-3 gap-1.5">
-            {HUD_DIFFICULTY_OPTIONS.map((opt) => {
-              const active = state.difficulty === opt.id;
-              return (
-                <button
-                  key={`mobile-${opt.id}`}
-                  type="button"
-                  tabIndex={-1}
-                  aria-pressed={active}
-                  onClick={(e) => {
-                    e.currentTarget.blur();
-                    onChangeDifficulty(opt.id);
-                  }}
-                  className={`rounded-lg border-2 px-2 py-0.5 text-[11px] font-extrabold cursor-pointer touch-manipulation ${
-                    active
-                      ? `border-[#163042] shadow-[0_2px_0_#163042] ${opt.activeClass}`
-                      : 'border-[#D6EAEF] bg-[#FFFDF7]/90 text-[#4A6B82]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+          <NextCapsulePreview colors={state.nextCapsule} compact />
         </div>
-      </div>
 
-      {/* Main 3-Column Clinic Playfield */}
+        <button
+          ref={settingsButtonRef}
+          type="button"
+          aria-label={`Game settings, ${speedLabel} fall speed`}
+          aria-haspopup="dialog"
+          onClick={(event) => {
+            restoreSettingsFocus.current = event.detail === 0;
+            onTogglePause();
+          }}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-[#163042] bg-[#FFE885] px-2.5 text-sm font-extrabold shadow-[0_3px_0_#163042] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#163042]"
+        >
+          <Settings className="h-4 w-4" aria-hidden="true" />
+          <span>{speedLabel}</span>
+        </button>
+      </header>
+
       <div
         data-testid="playfield-gesture-area"
-        className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center gap-3 px-4 py-2 touch-none lg:flex-row lg:items-center lg:justify-center lg:gap-5 xl:gap-8 lg:py-3"
+        className="relative z-10 mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col items-center px-1 pt-1 pb-2 touch-none max-lg:[container-type:size] lg:flex-row lg:justify-center lg:gap-5 lg:px-4 lg:py-3 xl:gap-8"
       >
         {/* Left Dock: Doctor Tip, Next Capsule, Remaining Viruses by Shape */}
-        <aside className="order-2 flex w-full max-w-sm flex-col gap-3 lg:order-1 lg:w-56 xl:w-64">
-          {/* Compact Gesture & Keyboard Guide */}
+        <aside className="order-1 hidden w-56 flex-col gap-3 lg:flex xl:w-64">
           <div
             data-testid="gesture-guide-card"
-            className="order-1 flex items-center justify-center gap-2 rounded-2xl border-2 border-[#163042] bg-[#FFFDF7]/95 px-3 py-2 text-center shadow-[0_4px_0_#163042] lg:order-4"
+            className="order-4 flex items-center justify-center rounded-2xl border-2 border-[#163042] bg-[#FFFDF7]/95 px-3 py-2 text-center shadow-[0_4px_0_#163042]"
           >
-            <Hand className="h-4 w-4 shrink-0 text-[#0F766E] lg:hidden" aria-hidden="true" />
-            <p className="text-xs font-extrabold text-[#163042] lg:hidden">
-              Tap anywhere to rotate · Swipe ← → move · ↓ drop / flick slam
-            </p>
-            <p className="hidden text-[11px] font-bold text-[#355368] lg:block">
+            <p className="text-[11px] font-bold text-[#355368]">
               ← → Move · ↑ Rotate · ↓ Soft Drop · Space Slam
             </p>
           </div>
 
           {/* Mascot & Tip */}
-          <div className="order-2 flex items-center gap-3 rounded-2xl border-2 border-[#163042] bg-[#FFFDF7]/95 p-3 shadow-[0_4px_0_#163042] lg:order-1">
+          <div className="order-1 flex items-center gap-3 rounded-2xl border-2 border-[#163042] bg-[#FFFDF7]/95 p-3 shadow-[0_4px_0_#163042]">
             {!mascotFailed ? (
               <img
                 src={drMascot}
@@ -368,7 +362,7 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
           </div>
 
           {/* Next Capsule Preview */}
-          <div className="order-3 flex items-center justify-between rounded-2xl border-2 border-[#163042] bg-[#FFFDF7]/95 px-4 py-3 shadow-[0_4px_0_#163042] lg:order-2">
+          <div className="order-2 flex items-center justify-between rounded-2xl border-2 border-[#163042] bg-[#FFFDF7]/95 px-4 py-3 shadow-[0_4px_0_#163042]">
             <div>
               <div className="text-[11px] font-extrabold uppercase tracking-wide text-[#4A6B82]">
                 Next Capsule
@@ -379,7 +373,7 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
           </div>
 
           {/* Viruses by Color & Shape */}
-          <div className="order-4 rounded-2xl border-2 border-[#163042] bg-[#FFFDF7]/95 p-3.5 shadow-[0_4px_0_#163042] lg:order-3">
+          <div className="order-3 rounded-2xl border-2 border-[#163042] bg-[#FFFDF7]/95 p-3.5 shadow-[0_4px_0_#163042]">
             <div className="flex items-baseline justify-between">
               <span className="text-[11px] font-extrabold uppercase tracking-wide text-[#4A6B82]">
                 Viruses Left
@@ -449,12 +443,12 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
         </aside>
 
         {/* Center Focal Anchor: OffscreenCanvas Web Worker Glass Beaker */}
-        <main className="order-1 flex items-center justify-center lg:order-2">
+        <main className="order-2 flex items-center justify-center">
           <BeakerBoard ref={boardRef} state={state} paused={paused} />
         </main>
 
         {/* Right Dock: Score, Dynamic Speed Badges, Mode Telemetry & Progress */}
-        <aside className="order-3 flex w-full max-w-sm flex-col gap-3 lg:w-56 xl:w-64">
+        <aside className="order-3 hidden w-56 flex-col gap-3 lg:flex xl:w-64">
           {/* Score & Animated High Score */}
           <div className="rounded-2xl border-2 border-[#163042] bg-[#FFFDF7]/95 p-4 shadow-[0_4px_0_#163042]">
             <div className="flex items-center justify-between">
@@ -507,45 +501,12 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
 
           {/* Mode-Specific Live Counter + Interactive Mid-Stage Difficulty Speed Badges */}
           <div className="rounded-2xl border-2 border-[#163042] bg-[#FFFDF7]/95 p-4 shadow-[0_4px_0_#163042] space-y-3">
-            {/* Interactive Speed / Difficulty Badges (Adjust mid-stage without restarting) */}
-            <div>
-              <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wide text-[#4A6B82]">
-                <span>Fall Speed</span>
-                <span className="font-mono-num text-[#163042]">
-                  {Math.round(state.dropIntervalMs)}ms
-                </span>
-              </div>
-              <div
-                data-testid="hud-difficulty-badges"
-                role="group"
-                aria-label="Adjust fall speed mid-stage"
-                className="mt-1.5 grid grid-cols-3 gap-1.5"
-              >
-                {HUD_DIFFICULTY_OPTIONS.map((opt) => {
-                  const active = state.difficulty === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      tabIndex={-1}
-                      aria-pressed={active}
-                      aria-label={`Set speed to ${opt.label}`}
-                      onClick={(e) => {
-                        e.currentTarget.blur();
-                        onChangeDifficulty(opt.id);
-                      }}
-                      className={`rounded-lg border-2 px-1.5 py-1 text-[11px] font-extrabold transition-transform active:translate-y-0.5 cursor-pointer touch-manipulation ${
-                        active
-                          ? `border-[#163042] shadow-[0_2px_0_#163042] ${opt.activeClass}`
-                          : 'border-[#D6EAEF] bg-[#F4FBFD] text-[#4A6B82] hover:border-[#163042]'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <FallSpeedControl
+              difficulty={state.difficulty}
+              intervalMs={state.dropIntervalMs}
+              onChange={onChangeDifficulty}
+              duringPlay
+            />
 
             {state.timeRemainingMs !== null && (
               <div>
@@ -628,7 +589,7 @@ export const GameHud: React.FC<GameHudProps> = React.memo(({
                 <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wide text-[#4A6B82]">
                   <span>{state.mode === 'sprint' ? 'Next Virus Spawn' : 'Next Virus Surge'}</span>
                   <span className="font-mono-num text-[#163042]">
-                    {Math.max(1, Math.ceil((state.surgeIntervalMs - state.surgeProgressMs) / 1000))}s
+                    {secondsToSurge}s
                   </span>
                 </div>
                 <div className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full border border-[#163042] bg-[#E8F6FA]">

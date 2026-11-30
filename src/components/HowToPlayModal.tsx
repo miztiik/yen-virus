@@ -2,6 +2,7 @@ import React from 'react';
 import { BookOpen, Clock, Flame, Gauge, Layers, Puzzle, Sparkles, X } from 'lucide-react';
 import { APP_NAME } from '../config/app';
 import { DIFFICULTY_CONFIGS, GAME_MODES } from '../game/modes';
+import { BOARD_COLS, BOARD_ROWS } from '../game/types';
 
 interface HowToPlayModalProps {
   onClose: () => void;
@@ -89,7 +90,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
             <div className="rounded-2xl border-2 border-[#D6EAEF] bg-[#F4FBFD] p-4">
               <h3 className="font-display text-lg font-bold text-[#163042]">Core Clinic Rules</h3>
               <ul className="mt-2 space-y-1.5 text-sm font-medium text-[#355368]">
-                <li>1. Line up <strong>4 or more</strong> matching colors (capsules or viruses) in a straight horizontal or vertical row to pop them.</li>
+                <li>1. In the {BOARD_COLS}-column, {BOARD_ROWS}-row beaker, line up <strong>4 or more</strong> matching colors horizontally or vertically to pop them.</li>
                 <li>2. Viruses stay floating in place, while unsupported capsule halves fall down automatically to create chain combos.</li>
                 <li>3. Keep stacks below the dashed red line at the bottle neck—if a new capsule cannot enter, the run ends!</li>
               </ul>
@@ -104,6 +105,9 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
                 <li><strong>Hard Drop (Slam):</strong> Spacebar (or quick downward flick)</li>
                 <li><strong>Pause / Restart / Music:</strong> P (or Esc), R, and M</li>
               </ul>
+              <p className="mt-2 text-sm font-medium text-[#355368]">
+                On mobile, open the settings gear to pause, change fall speed, or mute audio.
+              </p>
             </div>
           </section>
 

@@ -810,6 +810,7 @@ export default function App() {
           }
           break;
         case ' ':
+          if (e.target instanceof HTMLButtonElement && e.target.tabIndex >= 0) return;
           e.preventDefault();
           if (!e.repeat) {
             handleHardDrop();
@@ -1023,7 +1024,7 @@ export default function App() {
   }, [inspectorTab, showHowTo, showProfile, handleMove, handleRotate, handleHardDrop]);
 
   const handleTogglePause = useCallback(
-    () => setScreen((s) => (s === 'playing' ? 'paused' : 'playing')),
+    () => setScreen((s) => (s === 'playing' ? 'paused' : s === 'paused' ? 'playing' : s)),
     []
   );
   const handleRestartStage = useCallback(
@@ -1073,6 +1074,8 @@ export default function App() {
     setSwipeThresholdPx(clamped);
   }, []);
 
+  const hasOverlay = inspectorTab !== null || showHowTo || showProfile;
+
   return (
     <>
       {screen === 'title' ? (
@@ -1095,7 +1098,7 @@ export default function App() {
       ) : (
         <GameHud
           state={gameState}
-          paused={screen !== 'playing' || inspectorTab !== null || showHowTo || showProfile}
+          paused={screen !== 'playing' || hasOverlay}
           boardRef={boardRef}
           colorCounts={boardAnalytics?.colorCounts}
           neckDanger={boardAnalytics?.neckDanger}
@@ -1117,16 +1120,16 @@ export default function App() {
           state={gameState}
           scoreSaved={scoreSaved}
           unlockedBadges={runUnlockedBadges}
+          covered={hasOverlay}
+          musicMuted={musicMuted}
+          sfxMuted={sfxMuted}
           musicTrack={musicTrack}
           swipeThresholdPx={swipeThresholdPx}
           onChangeSwipeThreshold={handleChangeSwipeThreshold}
-          onToggleMusicTrack={() =>
-            setMusicTrack((t) => {
-              const next = t === 'soft' ? 'playful' : 'soft';
-              soundEngine.setTrack(next);
-              return next;
-            })
-          }
+          onChangeDifficulty={handleChangeDifficultyMidStage}
+          onToggleMusic={handleToggleMusic}
+          onToggleSfx={handleToggleSfx}
+          onToggleMusicTrack={handleToggleMusicTrack}
           onResume={() => setScreen('playing')}
           onNextStage={() =>
             void startNewRun(
@@ -1139,6 +1142,7 @@ export default function App() {
           onOpenHowTo={() => setShowHowTo(true)}
           onOpenProfile={() => void handleOpenProfile()}
           onOpenRecords={() => setInspectorTab('scores')}
+          onRestartStage={handleRestartStage}
           onRestart={() =>
             void startNewRun(gameState.mode, gameState.difficulty, 1, 0)
           }

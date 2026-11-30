@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import type { GameEngineState, PlayPhase, PopBurst } from '../game/types';
+import { BOARD_ROWS, type GameEngineState, type PlayPhase, type PopBurst } from '../game/types';
 import {
   BOARD_H,
   BOARD_W,
@@ -64,6 +64,11 @@ const WELL_LEFT_PCT = `${(GRID_X / BOARD_W) * 100}%`;
 const WELL_TOP_PCT = `${(GRID_Y / BOARD_H) * 100}%`;
 const WELL_WIDTH_PCT = `${(GRID_W / BOARD_W) * 100}%`;
 const WELL_HEIGHT_PCT = `${(GRID_H / BOARD_H) * 100}%`;
+const BEAKER_SIZE: React.CSSProperties & { '--beaker-ratio': number } = {
+  aspectRatio: `${BOARD_W} / ${BOARD_H}`,
+  '--beaker-ratio': BOARD_W / BOARD_H,
+};
+const TICK_ROWS = Array.from({ length: Math.floor((BOARD_ROWS - 1) / 4) }, (_, index) => (index + 1) * 4);
 
 export const BeakerBoard = React.memo(
   React.forwardRef<BeakerBoardHandle, BeakerBoardProps>(({ state, paused = false }, ref) => {
@@ -492,8 +497,8 @@ export const BeakerBoard = React.memo(
         className="relative flex items-center justify-center select-none touch-none"
       >
         <div
-          className="relative w-[min(calc(100vw-2rem),calc(56vh*576/668),440px)] max-w-full lg:h-[min(82vh,640px)] lg:w-auto"
-          style={{ aspectRatio: `${BOARD_W} / ${BOARD_H}` }}
+          className="relative w-[min(100cqw,calc(100cqh*var(--beaker-ratio)),36rem)] max-w-full lg:h-[min(82vh,640px)] lg:w-auto"
+          style={BEAKER_SIZE}
         >
           {/* Static Glass Beaker Frame */}
           <svg
@@ -523,7 +528,7 @@ export const BeakerBoard = React.memo(
               stroke="#163042"
               strokeWidth={3.5}
             />
-            {[4, 8, 12].map((r) => (
+            {TICK_ROWS.map((r) => (
               <line
                 key={r}
                 x1={GRID_X - 10}

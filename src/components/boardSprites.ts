@@ -33,13 +33,13 @@ export const CELL = 36;
 export const HALF = CELL / 2;
 export const GRID_X = 36;
 export const GRID_Y = 72;
-export const GRID_W = BOARD_COLS * CELL; // 432 for 12 cols
-export const GRID_H = BOARD_ROWS * CELL; // 576
+export const GRID_W = BOARD_COLS * CELL;
+export const GRID_H = BOARD_ROWS * CELL;
 export const NECK_W = 144;
 export const NECK_INSET = Math.round((GRID_W - NECK_W) / 2);
 export const LIP_INSET = NECK_INSET - 12;
-export const BOARD_W = GRID_X * 2 + GRID_W; // 504
-export const BOARD_H = 668;
+export const BOARD_W = GRID_X * 2 + GRID_W;
+export const BOARD_H = GRID_Y + GRID_H + 20;
 
 const OUTLINE = '#163042';
 const SPRITE_PAD = 3;

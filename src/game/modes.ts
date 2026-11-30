@@ -1,4 +1,4 @@
-import type { Difficulty, DifficultyConfig, GameMode, ModeMetadata, PuzzleDefinition } from './types';
+import { BOARD_ROWS, type Difficulty, type DifficultyConfig, type GameMode, type ModeMetadata, type PuzzleDefinition } from './types';
 
 export const GAME_MODES: ModeMetadata[] = [
   {
@@ -68,18 +68,20 @@ export const DIFFICULTY_CONFIGS: Record<Difficulty, DifficultyConfig> = {
   },
 };
 
+const FLOOR = BOARD_ROWS - 1;
+
 export const PUZZLE_STAGES: PuzzleDefinition[] = [
   {
     stage: 1,
     title: 'Twin Towers',
     capsuleBudget: 8,
     viruses: [
-      { x: 4, y: 14, color: 'red' },
-      { x: 4, y: 15, color: 'red' },
-      { x: 7, y: 14, color: 'blue' },
-      { x: 7, y: 15, color: 'blue' },
-      { x: 5, y: 15, color: 'yellow' },
-      { x: 6, y: 15, color: 'yellow' },
+      { x: 4, y: FLOOR - 1, color: 'red' },
+      { x: 4, y: FLOOR, color: 'red' },
+      { x: 7, y: FLOOR - 1, color: 'blue' },
+      { x: 7, y: FLOOR, color: 'blue' },
+      { x: 5, y: FLOOR, color: 'yellow' },
+      { x: 6, y: FLOOR, color: 'yellow' },
     ],
     sequence: [
       ['red', 'red'],
@@ -97,17 +99,17 @@ export const PUZZLE_STAGES: PuzzleDefinition[] = [
     title: 'Chain Reaction',
     capsuleBudget: 10,
     viruses: [
-      { x: 3, y: 15, color: 'yellow' },
-      { x: 4, y: 15, color: 'yellow' },
-      { x: 5, y: 15, color: 'yellow' },
-      { x: 6, y: 14, color: 'red' },
-      { x: 6, y: 15, color: 'red' },
-      { x: 7, y: 15, color: 'blue' },
-      { x: 8, y: 15, color: 'blue' },
+      { x: 3, y: FLOOR, color: 'yellow' },
+      { x: 4, y: FLOOR, color: 'yellow' },
+      { x: 5, y: FLOOR, color: 'yellow' },
+      { x: 6, y: FLOOR - 1, color: 'red' },
+      { x: 6, y: FLOOR, color: 'red' },
+      { x: 7, y: FLOOR, color: 'blue' },
+      { x: 8, y: FLOOR, color: 'blue' },
     ],
     capsules: [
-      { x: 6, y: 13, color: 'yellow', connect: 'none' },
-      { x: 5, y: 14, color: 'blue', connect: 'none' },
+      { x: 6, y: FLOOR - 2, color: 'yellow', connect: 'none' },
+      { x: 5, y: FLOOR - 1, color: 'blue', connect: 'none' },
     ],
     sequence: [
       ['yellow', 'red'],
@@ -127,14 +129,14 @@ export const PUZZLE_STAGES: PuzzleDefinition[] = [
     title: 'Checkerboard Cure',
     capsuleBudget: 12,
     viruses: [
-      { x: 3, y: 13, color: 'red' },
-      { x: 3, y: 14, color: 'red' },
-      { x: 4, y: 15, color: 'blue' },
-      { x: 5, y: 15, color: 'blue' },
-      { x: 6, y: 15, color: 'blue' },
-      { x: 8, y: 13, color: 'yellow' },
-      { x: 8, y: 14, color: 'yellow' },
-      { x: 8, y: 15, color: 'yellow' },
+      { x: 3, y: FLOOR - 2, color: 'red' },
+      { x: 3, y: FLOOR - 1, color: 'red' },
+      { x: 4, y: FLOOR, color: 'blue' },
+      { x: 5, y: FLOOR, color: 'blue' },
+      { x: 6, y: FLOOR, color: 'blue' },
+      { x: 8, y: FLOOR - 2, color: 'yellow' },
+      { x: 8, y: FLOOR - 1, color: 'yellow' },
+      { x: 8, y: FLOOR, color: 'yellow' },
     ],
     sequence: [
       ['red', 'red'],
@@ -156,16 +158,16 @@ export const PUZZLE_STAGES: PuzzleDefinition[] = [
     title: 'Beaker Bridge',
     capsuleBudget: 14,
     viruses: [
-      { x: 2, y: 15, color: 'red' },
-      { x: 3, y: 15, color: 'red' },
-      { x: 4, y: 14, color: 'yellow' },
-      { x: 5, y: 14, color: 'yellow' },
-      { x: 6, y: 14, color: 'blue' },
-      { x: 7, y: 14, color: 'blue' },
-      { x: 8, y: 15, color: 'red' },
-      { x: 9, y: 15, color: 'red' },
-      { x: 5, y: 15, color: 'yellow' },
-      { x: 6, y: 15, color: 'blue' },
+      { x: 2, y: FLOOR, color: 'red' },
+      { x: 3, y: FLOOR, color: 'red' },
+      { x: 4, y: FLOOR - 1, color: 'yellow' },
+      { x: 5, y: FLOOR - 1, color: 'yellow' },
+      { x: 6, y: FLOOR - 1, color: 'blue' },
+      { x: 7, y: FLOOR - 1, color: 'blue' },
+      { x: 8, y: FLOOR, color: 'red' },
+      { x: 9, y: FLOOR, color: 'red' },
+      { x: 5, y: FLOOR, color: 'yellow' },
+      { x: 6, y: FLOOR, color: 'blue' },
     ],
     sequence: [
       ['red', 'red'],
