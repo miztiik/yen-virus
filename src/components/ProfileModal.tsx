@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Star,
+  Stethoscope,
   Trash2,
   Trophy,
   X,
@@ -108,50 +109,50 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       data-testid="profile-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#163042]/60 p-4"
     >
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-3xl border-2 border-[#163042] bg-[#FFFDF7] shadow-[0_10px_0_#163042]">
+      <div className="flex max-h-[90dvh] w-full max-w-3xl flex-col rounded-3xl border-2 border-[#163042] bg-[#FFFDF7] shadow-[0_10px_0_#163042]">
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 border-b-2 border-[#D6EAEF] px-6 py-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b-2 border-[#D6EAEF] px-4 py-4 sm:gap-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             {!mascotFailed ? (
               <img
                 src={drMascot}
-                alt="Doctor avatar"
+                alt=""
                 referrerPolicy="no-referrer"
                 onError={() => setMascotFailed(true)}
-                className="h-12 w-12 shrink-0 rounded-2xl border-2 border-[#163042] object-cover"
+                className="size-12 shrink-0 rounded-2xl border-2 border-[#163042] object-cover sm:size-14"
               />
             ) : (
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[#163042] bg-[#FFE885]">
-                <Award className="h-6 w-6 text-[#163042]" aria-hidden="true" />
+              <div className="grid size-12 shrink-0 place-items-center rounded-2xl border-2 border-[#163042] bg-[#FFE885] sm:size-14">
+                <Stethoscope className="size-6 text-[#163042]" aria-hidden="true" />
               </div>
             )}
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 id="profile-modal-title" className="font-display text-2xl font-bold text-[#163042]">
-                  Doctor Profile
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h2 id="profile-modal-title" className="font-display text-2xl leading-tight font-bold text-[#163042] sm:text-3xl">
+                  Dr.Oomi
                 </h2>
                 <span className="rounded-lg border border-[#163042] bg-[#FFE885] px-2 py-0.5 text-xs font-extrabold text-[#163042]">
                   {rankTitle}
                 </span>
               </div>
-              <p className="text-xs font-semibold text-[#4A6B82]">
-                One profile per browser. Clearing site data resets progress.
+              <p className="mt-1 text-sm leading-snug font-semibold text-[#355368]">
+                A little medicine, a lot of love.
               </p>
             </div>
           </div>
 
           <button
             type="button"
-            aria-label="Close doctor profile"
+            aria-label="Close profile"
             onClick={onClose}
-            className="rounded-xl border-2 border-[#163042] bg-white p-2 text-[#163042] hover:bg-[#E6F7F4] cursor-pointer shrink-0"
+            className="grid size-11 shrink-0 place-items-center rounded-xl border-2 border-[#163042] bg-white text-[#163042] hover:bg-[#E6F7F4] cursor-pointer"
           >
-            <X className="h-5 w-5" />
+            <X className="size-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
           {/* Touchscreen Swipe Sensitivity Setting */}
           <div
             data-testid="touch-sensitivity-panel"
@@ -373,7 +374,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-3xl border-t border-[#D6EAEF] bg-[#F4FBFD] px-4 py-3 sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-b-3xl border-t border-[#D6EAEF] bg-[#F4FBFD] px-4 py-3 sm:px-6">
           {confirmReset ? (
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-bold text-[#CC2336]">Reset all progress?</span>

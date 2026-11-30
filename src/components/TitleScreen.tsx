@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Award, BookOpen, ClipboardList, Music, Play, Trophy } from 'lucide-react';
+import { BookOpen, ClipboardList, Music, Play, Stethoscope, Trophy, Volume2, VolumeX } from 'lucide-react';
 import type { MusicTrack } from '../api/storage';
 import titleBg from '../assets/images/title_bg_1795558022135.jpg';
 import drMascot from '../assets/images/dr_oomi_mascot_1795603304464.jpg';
@@ -12,9 +12,11 @@ interface TitleScreenProps {
   selectedMode: GameMode;
   selectedDifficulty: Difficulty;
   musicTrack: MusicTrack;
+  sfxMuted: boolean;
   onSelectMode: (mode: GameMode) => void;
   onSelectDifficulty: (diff: Difficulty) => void;
   onSelectMusicTrack: (track: MusicTrack) => void;
+  onToggleSfx: () => void;
   onStartGame: () => void;
   onOpenHowTo: () => void;
   onOpenProfile: () => void;
@@ -25,9 +27,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   selectedMode,
   selectedDifficulty,
   musicTrack,
+  sfxMuted,
   onSelectMode,
   onSelectDifficulty,
   onSelectMusicTrack,
+  onToggleSfx,
   onStartGame,
   onOpenHowTo,
   onOpenProfile,
@@ -37,6 +41,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const [bgFailed, setBgFailed] = useState(false);
 
   const activeMode = GAME_MODES.find((m) => m.id === selectedMode) ?? GAME_MODES[0];
+  const SoundsIcon = sfxMuted ? VolumeX : Volume2;
 
   return (
     <main className="relative flex min-h-screen w-full flex-col justify-between overflow-x-hidden bg-[#DDF4F0]">
@@ -63,45 +68,40 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12 lg:gap-8">
           {/* Left Column: Title Lockup, Mode & Difficulty Picker, Primary Start CTA */}
           <div className="lg:col-span-7 space-y-4 sm:space-y-5">
-            {/* Custom Inline SVG Title Emblem + Profile Button */}
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <svg
-                  viewBox="0 0 72 72"
-                  className="h-16 w-16 shrink-0 drop-shadow-[0_4px_0_#163042]"
-                  aria-hidden="true"
-                >
-                  <rect x="4" y="4" width="64" height="64" rx="20" fill="#FFFDF7" stroke="#163042" strokeWidth="3.5" />
-                  <g transform="translate(36 36) rotate(-30)">
-                    <rect x="-11" y="-22" width="22" height="22" rx="11" fill="#FF4D5A" stroke="#163042" strokeWidth="3" />
-                    <rect x="-11" y="0" width="22" height="22" rx="11" fill="#FFC82C" stroke="#163042" strokeWidth="3" />
-                    <rect x="-11" y="-4" width="22" height="8" fill="#FFC82C" />
-                    <line x1="-11" y1="0" x2="11" y2="0" stroke="#163042" strokeWidth="2.5" />
-                  </g>
-                </svg>
-                <div>
-                  <h1
-                    className="font-display text-4xl font-bold tracking-tight text-[#163042] sm:text-5xl"
-                    style={{ textWrap: 'balance' }}
-                  >
-                    {APP_NAME}
-                  </h1>
-                  <p className="mt-1 text-base font-bold text-[#355368]">
-                    Match 4 vitamin capsules in a row to cure every playful germ
-                  </p>
-                </div>
-              </div>
+            <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 sm:gap-x-4">
+              <svg
+                viewBox="0 0 72 72"
+                className="col-start-1 row-start-1 size-20 drop-shadow-[0_4px_0_#163042] sm:row-end-3 sm:size-22 lg:size-24 xl:size-26"
+                aria-hidden="true"
+              >
+                <rect x="4" y="4" width="64" height="64" rx="20" fill="#FFFDF7" stroke="#163042" strokeWidth="3.5" />
+                <g transform="translate(36 36) rotate(-30)">
+                  <rect x="-11" y="-22" width="22" height="22" rx="11" fill="#FF4D5A" stroke="#163042" strokeWidth="3" />
+                  <rect x="-11" y="0" width="22" height="22" rx="11" fill="#FFC82C" stroke="#163042" strokeWidth="3" />
+                  <rect x="-11" y="-4" width="22" height="8" fill="#FFC82C" />
+                  <line x1="-11" y1="0" x2="11" y2="0" stroke="#163042" strokeWidth="2.5" />
+                </g>
+              </svg>
+              <h1 className="font-display col-start-2 col-end-4 row-start-1 text-[clamp(2.375rem,10.5vw,3rem)] leading-none font-bold tracking-tight text-[#163042] sm:col-end-3 sm:self-end sm:text-5xl lg:text-[3.25rem] xl:text-6xl">
+                {APP_NAME}
+              </h1>
+              <p className="col-start-1 col-end-3 row-start-2 text-sm leading-snug font-bold text-[#355368] sm:col-start-2 sm:self-start sm:text-base">
+                Match 4 vitamin capsules in a row to cure every playful germ
+              </p>
 
               <button
                 type="button"
                 data-testid="open-profile-btn"
+                aria-haspopup="dialog"
                 onClick={onOpenProfile}
-                className="inline-flex items-center gap-2 rounded-2xl border-2 border-[#163042] bg-[#FFFDF7] px-3.5 py-2.5 text-sm font-bold text-[#163042] shadow-[0_4px_0_#163042] transition-transform hover:-translate-y-0.5 whitespace-nowrap shrink-0 cursor-pointer"
+                className="col-start-3 row-start-2 inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 border-[#163042] bg-[#FFFDF7] px-2.5 text-sm font-extrabold text-[#163042] shadow-[0_4px_0_#163042] transition-transform hover:-translate-y-0.5 cursor-pointer sm:row-start-1 sm:row-end-3 sm:px-3"
               >
-                <Award className="h-4 w-4 text-[#0F9D8A]" aria-hidden="true" />
+                <span className="grid size-7 place-items-center rounded-lg bg-[#E6F7F4] text-[#0F766E]">
+                  <Stethoscope className="size-[1.125rem]" aria-hidden="true" />
+                </span>
                 <span>Profile</span>
               </button>
-            </div>
+            </header>
 
             {/* Game Setup Panel */}
             <section
@@ -147,23 +147,24 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 </p>
               </div>
 
-              {/* Difficulty & Music */}
-              <div className="mt-4 flex flex-col gap-4 border-t border-[#D6EAEF] pt-4 sm:flex-row sm:items-end sm:justify-between">
+              {/* Difficulty & Audio */}
+              <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-3 border-t border-[#D6EAEF] pt-4">
                 <div>
                   <span className="block text-xs font-extrabold uppercase tracking-wide text-[#4A6B82]">
                     Difficulty Speed
                   </span>
-                  <div className="mt-1.5 inline-flex rounded-xl border-2 border-[#163042] bg-[#E8F6FA] p-1">
+                  <div role="group" aria-label="Difficulty speed" className="mt-1.5 inline-flex rounded-xl border-2 border-[#163042] bg-[#E8F6FA] p-0.5">
                     {(['easy', 'normal', 'fast'] as Difficulty[]).map((diff) => {
                       const active = selectedDifficulty === diff;
                       return (
                         <button
                           key={diff}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => onSelectDifficulty(diff)}
-                          className={`rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          className={`min-h-11 rounded-lg px-3 text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
                             active
-                              ? 'bg-[#2B95FF] text-white shadow-sm'
+                              ? 'bg-[#0E66C4] text-white shadow-sm'
                               : 'text-[#163042] hover:bg-white/70'
                           }`}
                         >
@@ -174,32 +175,52 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   </div>
                 </div>
 
-                <div>
-                  <span className="block text-xs font-extrabold uppercase tracking-wide text-[#4A6B82]">
-                    Clinic Music
-                  </span>
-                  <div className="mt-1.5 inline-flex rounded-xl border-2 border-[#163042] bg-[#E8F6FA] p-1">
-                    {([
-                      { id: 'soft', label: 'Soft' },
-                      { id: 'playful', label: 'Playful' },
-                    ] as const).map((t) => {
-                      const active = musicTrack === t.id;
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => onSelectMusicTrack(t.id)}
-                          className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            active
-                              ? 'bg-[#FFE885] text-[#163042] shadow-sm'
-                              : 'text-[#163042] hover:bg-white/70'
-                          }`}
-                        >
-                          <Music className="h-3 w-3" aria-hidden="true" />
-                          {t.label}
-                        </button>
-                      );
-                    })}
+                <div className="flex items-end gap-3 sm:gap-4">
+                  <div>
+                    <span className="block text-xs font-extrabold uppercase tracking-wide text-[#4A6B82]">
+                      Clinic Music
+                    </span>
+                    <div role="group" aria-label="Clinic Music" className="mt-1.5 inline-flex rounded-xl border-2 border-[#163042] bg-[#E8F6FA] p-0.5">
+                      {([
+                        { id: 'soft', label: 'Soft' },
+                        { id: 'playful', label: 'Playful' },
+                      ] as const).map((t) => {
+                        const active = musicTrack === t.id;
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => onSelectMusicTrack(t.id)}
+                            className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+                              active
+                                ? 'bg-[#FFE885] text-[#163042] shadow-sm'
+                                : 'text-[#163042] hover:bg-white/70'
+                            }`}
+                          >
+                            <Music className="size-3" aria-hidden="true" />
+                            {t.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="block text-xs font-extrabold uppercase tracking-wide text-[#4A6B82]">
+                      Sounds
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Sounds"
+                      aria-pressed={!sfxMuted}
+                      onClick={onToggleSfx}
+                      className={`mt-1.5 inline-flex h-[3.25rem] min-w-[4.25rem] items-center justify-center gap-1.5 rounded-xl border-2 border-[#163042] px-2.5 text-sm font-extrabold transition-colors cursor-pointer ${
+                        sfxMuted ? 'bg-[#E8F1F5] text-[#355368]' : 'bg-[#E6F7F4] text-[#0F766E]'
+                      }`}
+                    >
+                      <SoundsIcon className="size-4" aria-hidden="true" />
+                      {sfxMuted ? 'Off' : 'On'}
+                    </button>
                   </div>
                 </div>
               </div>

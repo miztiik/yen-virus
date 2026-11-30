@@ -1074,9 +1074,11 @@ export default function App() {
           selectedMode={selectedMode}
           selectedDifficulty={selectedDifficulty}
           musicTrack={musicTrack}
+          sfxMuted={sfxMuted}
           onSelectMode={setSelectedMode}
           onSelectDifficulty={setSelectedDifficulty}
           onSelectMusicTrack={setMusicTrack}
+          onToggleSfx={handleToggleSfx}
           onStartGame={() => void startNewRun(selectedMode, selectedDifficulty, 1, 0)}
           onOpenHowTo={() => setShowHowTo(true)}
           onOpenProfile={() => void handleOpenProfile()}

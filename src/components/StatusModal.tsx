@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Award, BookOpen, Home, Play, RotateCcw, Trophy } from 'lucide-react';
+import { BookOpen, Home, Play, RotateCcw, Stethoscope, Trophy } from 'lucide-react';
 import type { MusicTrack } from '../api/storage';
 import drMascot from '../assets/images/dr_oomi_mascot_1795603304464.jpg';
 import { SWIPE_SENSITIVITY_PRESETS } from '../game/gestures';
@@ -257,6 +257,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
             {onOpenProfile && (
               <button
                 type="button"
+                aria-haspopup="dialog"
                 onClick={onOpenProfile}
                 className="shrink-0 font-extrabold text-[#0E66C4] underline cursor-pointer"
               >
@@ -311,10 +312,11 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                 {onOpenProfile && (
                   <button
                     type="button"
+                    aria-haspopup="dialog"
                     onClick={onOpenProfile}
                     className="inline-flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-2 py-2 text-xs font-bold text-[#163042] hover:border-[#163042] cursor-pointer"
                   >
-                    <Award className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
+                    <Stethoscope className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
                     <span>Profile</span>
                   </button>
                 )}

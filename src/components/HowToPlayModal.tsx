@@ -106,6 +106,7 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
                 <li><strong>Pause / Restart / Music:</strong> P (or Esc), R, and M</li>
               </ul>
               <p className="mt-2 text-sm font-medium text-[#355368]">
+                On the title screen, <strong>Sounds</strong> turns game effects on or off without changing Clinic Music.
                 On mobile, open the settings gear to pause, change fall speed, or mute audio.
                 Use <strong>Full screen</strong> if available. On iPhone, add the game to your Home Screen to play without the address bar.
               </p>
