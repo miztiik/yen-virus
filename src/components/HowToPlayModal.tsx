@@ -104,6 +104,9 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ onClose }) => {
                 <li><strong>Hard Drop (Slam):</strong> Spacebar (or quick downward flick)</li>
                 <li><strong>Pause / Restart / Music:</strong> P (or Esc), R, and M</li>
               </ul>
+              <p className="mt-2 text-sm font-medium text-[#355368]">
+                On mobile, open the settings gear to pause, change fall speed, or mute audio.
+              </p>
             </div>
           </section>
 

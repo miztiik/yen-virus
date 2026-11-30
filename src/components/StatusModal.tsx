@@ -1,18 +1,25 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Award, BookOpen, ClipboardList, Home, Play, RotateCcw } from 'lucide-react';
 import type { MusicTrack } from '../api/storage';
 import drMascot from '../assets/images/dr_oomi_mascot_1795603304464.jpg';
 import { SWIPE_SENSITIVITY_PRESETS } from '../game/gestures';
-import type { GameEngineState } from '../game/types';
+import type { Difficulty, GameEngineState } from '../game/types';
+import { FallSpeedControl } from './FallSpeedControl';
 
 interface StatusModalProps {
   kind: 'paused' | 'won' | 'lost';
   state: GameEngineState;
   scoreSaved: boolean;
   unlockedBadges?: string[];
+  covered: boolean;
+  musicMuted: boolean;
+  sfxMuted: boolean;
   musicTrack?: MusicTrack;
   swipeThresholdPx?: number;
   onChangeSwipeThreshold?: (thresholdPx: number) => void;
+  onChangeDifficulty: (difficulty: Difficulty) => void;
+  onToggleMusic: () => void;
+  onToggleSfx: () => void;
   onToggleMusicTrack?: () => void;
   onResume?: () => void;
   onNextStage?: () => void;
@@ -20,6 +27,7 @@ interface StatusModalProps {
   onOpenProfile?: () => void;
   onOpenRecords?: () => void;
   onRestart: () => void;
+  onRestartStage: () => void;
   onGoTitle: () => void;
 }
 
@@ -107,9 +115,15 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   state,
   scoreSaved,
   unlockedBadges = [],
+  covered,
+  musicMuted,
+  sfxMuted,
   musicTrack,
   swipeThresholdPx,
   onChangeSwipeThreshold,
+  onChangeDifficulty,
+  onToggleMusic,
+  onToggleSfx,
   onToggleMusicTrack,
   onResume,
   onNextStage,
@@ -117,10 +131,17 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   onOpenProfile,
   onOpenRecords,
   onRestart,
+  onRestartStage,
   onGoTitle,
 }) => {
   const isPaused = kind === 'paused';
   const isWon = kind === 'won';
+  const hasStages = state.mode === 'classic' || state.mode === 'puzzle';
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!covered) dialogRef.current?.focus({ preventScroll: true });
+  }, [covered, kind]);
 
   // Pick one static cheerful adjective & message per completed game (does NOT auto-rotate mid-screen)
   const activeCheer = useMemo(() => {
@@ -136,7 +157,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   if (isWon) {
     heading = state.mode === 'timed' ? 'Time Up — Great Run!' : 'All Germs Cured!';
     subtext =
-      state.mode === 'classic' || state.mode === 'puzzle'
+      hasStages
         ? `Stage ${state.stage} cleared cleanly.`
         : 'Fantastic clinic reflex run!';
   } else if (kind === 'lost') {
@@ -156,12 +177,15 @@ export const StatusModal: React.FC<StatusModalProps> = ({
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
+      inert={covered}
       role="dialog"
       aria-modal="true"
       aria-labelledby="status-modal-title"
-      className="fixed inset-0 z-40 flex items-center justify-center bg-[#163042]/55 p-4"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-[#163042]/55 p-4 outline-none"
     >
-      <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border-2 border-[#163042] bg-[#FFFDF7] p-6 shadow-[0_10px_0_#163042]">
+      <div className="relative max-h-full w-full max-w-sm overflow-y-auto overscroll-contain rounded-3xl border-2 border-[#163042] bg-[#FFFDF7] p-4 shadow-[0_10px_0_#163042] lg:p-6">
         <div className="flex items-start gap-3.5">
           {!isPaused && (
             <img
@@ -172,9 +196,19 @@ export const StatusModal: React.FC<StatusModalProps> = ({
           )}
           <div className="min-w-0">
             <h2 id="status-modal-title" className="font-display text-2xl leading-tight font-bold text-[#163042]">
-              {heading}
+              {isPaused ? (
+                <>
+                  <span className="lg:hidden">Game Settings</span>
+                  <span className="hidden lg:inline">{heading}</span>
+                </>
+              ) : heading}
             </h2>
-            <p className="mt-0.5 text-sm font-semibold text-[#355368]">{subtext}</p>
+            <p className={`mt-0.5 text-sm font-semibold text-[#355368] ${isPaused ? 'hidden lg:block' : ''}`}>{subtext}</p>
+            {isPaused && (
+              <p className="mt-0.5 text-sm font-semibold text-[#355368] lg:hidden">
+                Paused · {hasStages ? `Stage ${state.stage}` : `Wave ${state.wave}`} · Viruses left: {state.virusesRemaining}
+              </p>
+            )}
             {!isPaused && (
               <p
                 data-testid="end-cheer-banner"
@@ -188,7 +222,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
         </div>
 
         {/* Clean Unified Stats Strip */}
-        <div className="mt-5 grid grid-cols-3 divide-x divide-[#D6EAEF] rounded-2xl border border-[#D6EAEF] bg-[#F4FBFD] py-3 text-center">
+        <div className={`mt-5 grid-cols-3 divide-x divide-[#D6EAEF] rounded-2xl border border-[#D6EAEF] bg-[#F4FBFD] py-3 text-center ${isPaused ? 'hidden lg:grid' : 'grid'}`}>
           <div className="px-2">
             <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#4A6B82]">
               Score
@@ -235,12 +269,40 @@ export const StatusModal: React.FC<StatusModalProps> = ({
         <div className="mt-5 flex flex-col gap-2.5">
           {isPaused && (
             <>
+              <div className="space-y-2.5 lg:hidden">
+                <FallSpeedControl
+                  difficulty={state.difficulty}
+                  intervalMs={state.dropIntervalMs}
+                  onChange={onChangeDifficulty}
+                />
+                <div role="group" aria-label="Audio" className="grid grid-cols-2 gap-2">
+                  {[
+                    { label: 'Music', muted: musicMuted, onToggle: onToggleMusic },
+                    { label: 'Sound Effects', muted: sfxMuted, onToggle: onToggleSfx },
+                  ].map(({ label, muted, onToggle }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-label={label}
+                      aria-pressed={!muted}
+                      onClick={onToggle}
+                      className="flex min-h-11 items-center justify-between gap-1.5 rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-2.5 text-left text-sm font-bold text-[#163042] cursor-pointer"
+                    >
+                      {label}
+                      <span className={`rounded-md px-1.5 py-0.5 text-xs font-extrabold ${muted ? 'bg-[#E2EDF1] text-[#355368]' : 'bg-[#FFE885] text-[#163042]'}`}>
+                        {muted ? 'Off' : 'On'}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="grid grid-cols-3 gap-2">
                 {onOpenHowTo && (
                   <button
                     type="button"
                     onClick={onOpenHowTo}
-                    className="inline-flex flex-col items-center justify-center gap-1 rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-2 py-2 text-xs font-bold text-[#163042] hover:border-[#163042] cursor-pointer"
+                    className="inline-flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-2 py-2 text-xs font-bold text-[#163042] hover:border-[#163042] cursor-pointer"
                   >
                     <BookOpen className="h-4 w-4" aria-hidden="true" />
                     <span>How to Play</span>
@@ -250,7 +312,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                   <button
                     type="button"
                     onClick={onOpenProfile}
-                    className="inline-flex flex-col items-center justify-center gap-1 rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-2 py-2 text-xs font-bold text-[#163042] hover:border-[#163042] cursor-pointer"
+                    className="inline-flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-2 py-2 text-xs font-bold text-[#163042] hover:border-[#163042] cursor-pointer"
                   >
                     <Award className="h-4 w-4 text-[#0F766E]" aria-hidden="true" />
                     <span>Profile</span>
@@ -260,7 +322,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                   <button
                     type="button"
                     onClick={onOpenRecords}
-                    className="inline-flex flex-col items-center justify-center gap-1 rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-2 py-2 text-xs font-bold text-[#163042] hover:border-[#163042] cursor-pointer"
+                    className="inline-flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-2 py-2 text-xs font-bold text-[#163042] hover:border-[#163042] cursor-pointer"
                   >
                     <ClipboardList className="h-4 w-4 text-[#0E66C4]" aria-hidden="true" />
                     <span>Records</span>
@@ -272,7 +334,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                 <button
                   type="button"
                   onClick={onToggleMusicTrack}
-                  className="inline-flex w-full items-center justify-between rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-3.5 py-2 text-xs font-bold text-[#163042] cursor-pointer"
+                  className="inline-flex w-full items-center justify-between rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-3.5 py-2 text-xs font-bold text-[#163042] cursor-pointer max-lg:min-h-11"
                 >
                   <span>Clinic Music</span>
                   <span className="rounded-md bg-[#FFE885] px-2 py-0.5 text-[11px] font-extrabold text-[#163042]">
@@ -284,7 +346,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
               {swipeThresholdPx !== undefined && onChangeSwipeThreshold && (
                 <div
                   data-testid="pause-swipe-sensitivity"
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-3.5 py-2 text-xs font-bold text-[#163042]"
+                  className="flex flex-col justify-between gap-2 rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-3.5 py-2 text-xs font-bold text-[#163042] lg:flex-row lg:items-center"
                 >
                   <div className="min-w-0">
                     <span>Touch Swipe</span>
@@ -295,7 +357,7 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                   <div
                     role="group"
                     aria-label="Touch swipe sensitivity"
-                    className="flex items-center gap-1"
+                    className="grid grid-cols-3 gap-1 lg:flex lg:items-center"
                   >
                     {SWIPE_SENSITIVITY_PRESETS.map((preset) => {
                       const active = swipeThresholdPx === preset.thresholdPx;
@@ -305,9 +367,9 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                           type="button"
                           aria-pressed={active}
                           onClick={() => onChangeSwipeThreshold(preset.thresholdPx)}
-                          className={`rounded-md border px-2 py-0.5 text-[11px] font-extrabold cursor-pointer ${
+                          className={`rounded-md border px-2 py-0.5 text-[11px] font-extrabold cursor-pointer max-lg:min-h-11 ${
                             active
-                              ? 'border-[#163042] bg-[#2B95FF] text-white'
+                              ? 'border-[#163042] bg-[#0E66C4] text-white lg:bg-[#2B95FF]'
                               : 'border-[#C5DCE3] bg-white text-[#355368] hover:border-[#163042]'
                           }`}
                         >
@@ -325,14 +387,14 @@ export const StatusModal: React.FC<StatusModalProps> = ({
             <button
               type="button"
               onClick={onResume}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#163042] bg-[#2B95FF] px-5 py-3 font-display text-lg font-bold text-white shadow-[0_4px_0_#163042] cursor-pointer"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-[#163042] bg-[#0E66C4] px-5 py-3 font-display text-lg font-bold text-white shadow-[0_4px_0_#163042] cursor-pointer lg:bg-[#2B95FF]"
             >
               <Play className="h-5 w-5 fill-current" aria-hidden="true" />
               Resume Game
             </button>
           )}
 
-          {isWon && onNextStage && (state.mode === 'classic' || state.mode === 'puzzle') ? (
+          {isWon && onNextStage && hasStages ? (
             <>
               <button
                 type="button"
@@ -379,14 +441,24 @@ export const StatusModal: React.FC<StatusModalProps> = ({
 
               <div className={isPaused ? 'grid grid-cols-2 gap-2.5' : ''}>
                 {isPaused && (
-                  <button
-                    type="button"
-                    onClick={onRestart}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#C6DCE6] bg-white px-3 py-2.5 text-sm font-bold text-[#163042] hover:border-[#163042] cursor-pointer"
-                  >
-                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                    <span>Restart</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={onRestartStage}
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-[#C6DCE6] bg-white px-3 py-2.5 text-sm font-bold text-[#163042] cursor-pointer lg:hidden"
+                    >
+                      <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>Restart Stage</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onRestart}
+                      className="hidden items-center justify-center gap-1.5 rounded-xl border border-[#C6DCE6] bg-white px-3 py-2.5 text-sm font-bold text-[#163042] hover:border-[#163042] cursor-pointer lg:inline-flex"
+                    >
+                      <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                      <span>Restart</span>
+                    </button>
+                  </>
                 )}
                 <button
                   type="button"

@@ -4,13 +4,14 @@ import { capsulePath, capsuleShadePath, VIRUS_THEME } from './d3Palette';
 
 interface NextCapsulePreviewProps {
   colors: [VirusColor, VirusColor];
+  compact?: boolean;
 }
 
 const SIZE = 34;
 const START_X = 26;
 const START_Y = 14;
 
-export const NextCapsulePreview: React.FC<NextCapsulePreviewProps> = React.memo(({ colors }) => {
+export const NextCapsulePreview: React.FC<NextCapsulePreviewProps> = React.memo(({ colors, compact = false }) => {
   const c0 = colors[0];
   const c1 = colors[1];
   const leftPath = capsulePath(SIZE, 'right');
@@ -20,8 +21,8 @@ export const NextCapsulePreview: React.FC<NextCapsulePreviewProps> = React.memo(
 
   return (
     <svg
-      viewBox="0 0 120 62"
-      className="h-14 w-28"
+      viewBox={compact ? '22 10 76 42' : '0 0 120 62'}
+      className={compact ? 'h-7 w-12 shrink-0' : 'h-14 w-28'}
       role="img"
       aria-label={`Next capsule: ${VIRUS_THEME[c0].label} and ${VIRUS_THEME[c1].label}`}
     >

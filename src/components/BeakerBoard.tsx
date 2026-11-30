@@ -64,6 +64,10 @@ const WELL_LEFT_PCT = `${(GRID_X / BOARD_W) * 100}%`;
 const WELL_TOP_PCT = `${(GRID_Y / BOARD_H) * 100}%`;
 const WELL_WIDTH_PCT = `${(GRID_W / BOARD_W) * 100}%`;
 const WELL_HEIGHT_PCT = `${(GRID_H / BOARD_H) * 100}%`;
+const BEAKER_SIZE: React.CSSProperties & { '--beaker-ratio': number } = {
+  aspectRatio: `${BOARD_W} / ${BOARD_H}`,
+  '--beaker-ratio': BOARD_W / BOARD_H,
+};
 
 export const BeakerBoard = React.memo(
   React.forwardRef<BeakerBoardHandle, BeakerBoardProps>(({ state, paused = false }, ref) => {
@@ -492,8 +496,8 @@ export const BeakerBoard = React.memo(
         className="relative flex items-center justify-center select-none touch-none"
       >
         <div
-          className="relative w-[min(calc(100vw-2rem),calc(56vh*576/668),440px)] max-w-full lg:h-[min(82vh,640px)] lg:w-auto"
-          style={{ aspectRatio: `${BOARD_W} / ${BOARD_H}` }}
+          className="relative w-[min(100cqw,calc(100cqh*var(--beaker-ratio)),36rem)] max-w-full lg:h-[min(82vh,640px)] lg:w-auto"
+          style={BEAKER_SIZE}
         >
           {/* Static Glass Beaker Frame */}
           <svg
