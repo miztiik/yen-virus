@@ -6,6 +6,7 @@ import {
   Flame,
   Heart,
   Lock,
+  SlidersHorizontal,
   Sparkles,
   Star,
   Trash2,
@@ -16,9 +17,17 @@ import {
 import type { ProfileResponse } from '../api/contracts';
 import drMascot from '../assets/images/dr_oomi_mascot_1795603304464.jpg';
 import type { AchievementAccent, AchievementIcon } from '../game/achievements';
+import {
+  DEFAULT_SWIPE_THRESHOLD_PX,
+  MAX_SWIPE_THRESHOLD_PX,
+  MIN_SWIPE_THRESHOLD_PX,
+  SWIPE_SENSITIVITY_PRESETS,
+} from '../game/gestures';
 
 interface ProfileModalProps {
   profile: ProfileResponse;
+  swipeThresholdPx: number;
+  onChangeSwipeThreshold: (thresholdPx: number) => void;
   onChangePlayerName: (name: string) => void;
   onResetProfile: () => void;
   onClose: () => void;
@@ -74,8 +83,16 @@ function barFillClass(accent: AchievementAccent, unlocked: boolean): string {
   }
 }
 
+function getSensitivityLabel(thresholdPx: number): string {
+  if (thresholdPx <= 14) return 'High';
+  if (thresholdPx <= 22) return 'Balanced';
+  return 'Steady';
+}
+
 export const ProfileModal: React.FC<ProfileModalProps> = ({
   profile,
+  swipeThresholdPx,
+  onChangeSwipeThreshold,
   onChangePlayerName,
   onResetProfile,
   onClose,
@@ -83,6 +100,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [confirmReset, setConfirmReset] = useState(false);
   const [mascotFailed, setMascotFailed] = useState(false);
   const { stats, achievements, unlockedCount, totalCount, rankTitle } = profile;
+  const sensitivityLabel = getSensitivityLabel(swipeThresholdPx);
 
   return (
     <div
@@ -188,6 +206,96 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   </button>
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* Touchscreen Swipe Sensitivity Setting */}
+          <div
+            data-testid="touch-sensitivity-panel"
+            className="rounded-2xl border-2 border-[#D6EAEF] bg-[#F4FBFD] p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-[#163042] bg-[#FFE885]">
+                  <SlidersHorizontal className="h-4 w-4 text-[#163042]" aria-hidden="true" />
+                </div>
+                <div>
+                  <label
+                    htmlFor="profile-swipe-threshold"
+                    className="block text-sm font-extrabold text-[#163042]"
+                  >
+                    Touch Swipe Sensitivity
+                  </label>
+                  <p className="text-[11px] font-semibold text-[#4A6B82]">
+                    Lower threshold moves capsules with shorter finger swipes
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span
+                  data-testid="swipe-threshold-readout"
+                  className="rounded-lg border border-[#163042] bg-white px-2.5 py-1 font-mono-num text-xs font-extrabold text-[#163042]"
+                >
+                  {sensitivityLabel} · {swipeThresholdPx}px
+                </span>
+                {swipeThresholdPx !== DEFAULT_SWIPE_THRESHOLD_PX && (
+                  <button
+                    type="button"
+                    onClick={() => onChangeSwipeThreshold(DEFAULT_SWIPE_THRESHOLD_PX)}
+                    className="rounded-lg border border-[#B8D4DD] bg-white px-2 py-1 text-[11px] font-bold text-[#355368] hover:border-[#163042] hover:text-[#163042] cursor-pointer"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div
+                role="group"
+                aria-label="Touch swipe sensitivity presets"
+                className="grid grid-cols-3 gap-1.5 sm:w-64 shrink-0"
+              >
+                {SWIPE_SENSITIVITY_PRESETS.map((preset) => {
+                  const active = swipeThresholdPx === preset.thresholdPx;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onChangeSwipeThreshold(preset.thresholdPx)}
+                      className={`rounded-xl border-2 px-2 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
+                        active
+                          ? 'border-[#163042] bg-[#2B95FF] text-white shadow-[0_2px_0_#163042]'
+                          : 'border-[#C5DCE3] bg-white text-[#355368] hover:border-[#163042] hover:text-[#163042]'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex-1">
+                <input
+                  id="profile-swipe-threshold"
+                  data-testid="swipe-threshold-slider"
+                  type="range"
+                  min={MIN_SWIPE_THRESHOLD_PX}
+                  max={MAX_SWIPE_THRESHOLD_PX}
+                  step={2}
+                  value={swipeThresholdPx}
+                  onChange={(e) => onChangeSwipeThreshold(Number(e.target.value))}
+                  aria-label="Touch swipe threshold in pixels"
+                  className="h-2 w-full cursor-pointer accent-[#2B95FF]"
+                />
+                <div className="mt-1 flex items-center justify-between text-[11px] font-bold text-[#4A6B82]">
+                  <span>More Sensitive ({MIN_SWIPE_THRESHOLD_PX}px)</span>
+                  <span>Balanced ({DEFAULT_SWIPE_THRESHOLD_PX}px)</span>
+                  <span>Steadier ({MAX_SWIPE_THRESHOLD_PX}px)</span>
+                </div>
+              </div>
             </div>
           </div>
 

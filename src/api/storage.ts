@@ -2,6 +2,10 @@ import {
   createDefaultProfileStats,
   type DoctorProfileStats,
 } from '../game/achievements';
+import {
+  clampSwipeThresholdPx,
+  DEFAULT_SWIPE_THRESHOLD_PX,
+} from '../game/gestures';
 import type { ApiLogEntry, LeaderboardEntry, SessionRecord } from './contracts';
 
 const memoryStore = new Map<string, string>();
@@ -237,12 +241,19 @@ export interface UserPrefs {
   sfxMuted: boolean;
   musicTrack: MusicTrack;
   playerName: string;
+  swipeThresholdPx?: number;
 }
 
-export function loadPrefs(): UserPrefs {
+export function loadPrefs(): Required<UserPrefs> {
   const raw = readRaw(KEYS.PREFS);
   if (!raw) {
-    return { musicMuted: false, sfxMuted: false, musicTrack: 'soft', playerName: 'Player 1' };
+    return {
+      musicMuted: false,
+      sfxMuted: false,
+      musicTrack: 'soft',
+      playerName: 'Player 1',
+      swipeThresholdPx: DEFAULT_SWIPE_THRESHOLD_PX,
+    };
   }
   try {
     const parsed = JSON.parse(raw);
@@ -250,15 +261,36 @@ export function loadPrefs(): UserPrefs {
       musicMuted: Boolean(parsed.musicMuted),
       sfxMuted: Boolean(parsed.sfxMuted),
       musicTrack: parsed.musicTrack === 'playful' ? 'playful' : 'soft',
-      playerName: typeof parsed.playerName === 'string' && parsed.playerName.trim() ? parsed.playerName : 'Player 1',
+      playerName:
+        typeof parsed.playerName === 'string' && parsed.playerName.trim()
+          ? parsed.playerName
+          : 'Player 1',
+      swipeThresholdPx:
+        typeof parsed.swipeThresholdPx === 'number'
+          ? clampSwipeThresholdPx(parsed.swipeThresholdPx)
+          : DEFAULT_SWIPE_THRESHOLD_PX,
     };
   } catch {
-    return { musicMuted: false, sfxMuted: false, musicTrack: 'soft', playerName: 'Player 1' };
+    return {
+      musicMuted: false,
+      sfxMuted: false,
+      musicTrack: 'soft',
+      playerName: 'Player 1',
+      swipeThresholdPx: DEFAULT_SWIPE_THRESHOLD_PX,
+    };
   }
 }
 
 export function savePrefs(prefs: UserPrefs): void {
-  writeRaw(KEYS.PREFS, JSON.stringify(prefs));
+  writeRaw(
+    KEYS.PREFS,
+    JSON.stringify({
+      ...prefs,
+      swipeThresholdPx: clampSwipeThresholdPx(
+        prefs.swipeThresholdPx ?? DEFAULT_SWIPE_THRESHOLD_PX
+      ),
+    })
+  );
 }
 
 export function loadProfileStats(): DoctorProfileStats {

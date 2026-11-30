@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Award, BookOpen, ClipboardList, Home, Play, RotateCcw } from 'lucide-react';
 import type { MusicTrack } from '../api/storage';
 import drMascot from '../assets/images/dr_oomi_mascot_1795603304464.jpg';
+import { SWIPE_SENSITIVITY_PRESETS } from '../game/gestures';
 import type { GameEngineState } from '../game/types';
 
 interface StatusModalProps {
@@ -10,6 +11,8 @@ interface StatusModalProps {
   scoreSaved: boolean;
   unlockedBadges?: string[];
   musicTrack?: MusicTrack;
+  swipeThresholdPx?: number;
+  onChangeSwipeThreshold?: (thresholdPx: number) => void;
   onToggleMusicTrack?: () => void;
   onResume?: () => void;
   onNextStage?: () => void;
@@ -105,6 +108,8 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   scoreSaved,
   unlockedBadges = [],
   musicTrack,
+  swipeThresholdPx,
+  onChangeSwipeThreshold,
   onToggleMusicTrack,
   onResume,
   onNextStage,
@@ -274,6 +279,44 @@ export const StatusModal: React.FC<StatusModalProps> = ({
                     {musicTrack === 'soft' ? 'Soft Playful' : 'Playful Clinic'}
                   </span>
                 </button>
+              )}
+
+              {swipeThresholdPx !== undefined && onChangeSwipeThreshold && (
+                <div
+                  data-testid="pause-swipe-sensitivity"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[#D6EAEF] bg-[#F4FBFD] px-3.5 py-2 text-xs font-bold text-[#163042]"
+                >
+                  <div className="min-w-0">
+                    <span>Touch Swipe</span>
+                    <span className="ml-1.5 font-mono-num text-[11px] font-extrabold text-[#4A6B82]">
+                      {swipeThresholdPx}px
+                    </span>
+                  </div>
+                  <div
+                    role="group"
+                    aria-label="Touch swipe sensitivity"
+                    className="flex items-center gap-1"
+                  >
+                    {SWIPE_SENSITIVITY_PRESETS.map((preset) => {
+                      const active = swipeThresholdPx === preset.thresholdPx;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => onChangeSwipeThreshold(preset.thresholdPx)}
+                          className={`rounded-md border px-2 py-0.5 text-[11px] font-extrabold cursor-pointer ${
+                            active
+                              ? 'border-[#163042] bg-[#2B95FF] text-white'
+                              : 'border-[#C5DCE3] bg-white text-[#355368] hover:border-[#163042]'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               )}
             </>
           )}

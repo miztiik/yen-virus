@@ -11,16 +11,42 @@ export interface GestureConfig {
   hardDropMinVelocity: number;
 }
 
-export const DEFAULT_GESTURE_CONFIG: GestureConfig = {
-  tapSlopPx: 10,
-  tapMaxMs: 280,
-  horizontalStepPx: 18,
-  verticalActivatePx: 15,
-  softDropStepPx: 18,
-  hardDropMinDy: 50,
-  hardDropMaxMs: 220,
-  hardDropMinVelocity: 0.4,
-};
+export const MIN_SWIPE_THRESHOLD_PX = 10;
+export const MAX_SWIPE_THRESHOLD_PX = 34;
+export const DEFAULT_SWIPE_THRESHOLD_PX = 18;
+
+export const SWIPE_SENSITIVITY_PRESETS = [
+  { id: 'high', label: 'High', thresholdPx: 12 },
+  { id: 'balanced', label: 'Balanced', thresholdPx: 18 },
+  { id: 'steady', label: 'Steady', thresholdPx: 26 },
+] as const;
+
+export function clampSwipeThresholdPx(value: number): number {
+  if (!Number.isFinite(value)) return DEFAULT_SWIPE_THRESHOLD_PX;
+  return Math.round(
+    Math.min(MAX_SWIPE_THRESHOLD_PX, Math.max(MIN_SWIPE_THRESHOLD_PX, value))
+  );
+}
+
+export function createGestureConfig(
+  swipeThresholdPx: number = DEFAULT_SWIPE_THRESHOLD_PX
+): GestureConfig {
+  const stepPx = clampSwipeThresholdPx(swipeThresholdPx);
+  return {
+    tapSlopPx: Math.min(14, Math.max(8, Math.round(stepPx * 0.55))),
+    tapMaxMs: 280,
+    horizontalStepPx: stepPx,
+    verticalActivatePx: Math.max(10, Math.round(stepPx * (15 / 18))),
+    softDropStepPx: stepPx,
+    hardDropMinDy: Math.max(36, Math.round(stepPx * (50 / 18))),
+    hardDropMaxMs: 220,
+    hardDropMinVelocity: 0.4,
+  };
+}
+
+export const DEFAULT_GESTURE_CONFIG: GestureConfig = createGestureConfig(
+  DEFAULT_SWIPE_THRESHOLD_PX
+);
 
 export interface GestureSession {
   id: number;

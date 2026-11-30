@@ -28,9 +28,12 @@ import {
 import { computeBoardAnalytics, type BoardAnalytics } from './game/boardWorker';
 import { clearSpriteBankCache } from './components/boardSprites';
 import {
+  clampSwipeThresholdPx,
+  createGestureConfig,
   createGestureSession,
   finishGestureSession,
   updateGestureSession,
+  type GestureConfig,
   type GestureSession,
 } from './game/gestures';
 import type { Difficulty, GameEngineState, GameMode } from './game/types';
@@ -57,6 +60,9 @@ export default function App() {
   const [musicMuted, setMusicMuted] = useState<boolean>(initialPrefs.current.musicMuted);
   const [sfxMuted, setSfxMuted] = useState<boolean>(initialPrefs.current.sfxMuted);
   const [musicTrack, setMusicTrack] = useState<MusicTrack>(initialPrefs.current.musicTrack);
+  const [swipeThresholdPx, setSwipeThresholdPx] = useState<number>(
+    initialPrefs.current.swipeThresholdPx
+  );
   const [inspectorTab, setInspectorTab] = useState<'scores' | 'logs' | null>(null);
   const [showHowTo, setShowHowTo] = useState<boolean>(false);
   const [showProfile, setShowProfile] = useState<boolean>(false);
@@ -98,6 +104,9 @@ export default function App() {
   const scoreSubmittedForSessionRef = useRef<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const gestureRef = useRef<GestureSession | null>(null);
+  const gestureConfigRef = useRef<GestureConfig>(
+    createGestureConfig(initialPrefs.current.swipeThresholdPx)
+  );
   const pendingVirusesClearedRef = useRef<number>(0);
   const pendingTurnVirusesRef = useRef<number>(0);
   const pendingComboChainRef = useRef<number>(0);
@@ -198,11 +207,11 @@ export default function App() {
     document.body.dataset.state = mapped;
   }, [screen]);
 
-  // Persist audio & name preferences
+  // Persist audio, name, and touchscreen gesture preferences
   useEffect(() => {
     soundEngine.setMuteState(musicMuted, sfxMuted);
     soundEngine.setTrack(musicTrack);
-    savePrefs({ musicMuted, sfxMuted, musicTrack, playerName });
+    savePrefs({ musicMuted, sfxMuted, musicTrack, playerName, swipeThresholdPx });
     if (
       screen === 'playing' &&
       !musicMuted &&
@@ -214,7 +223,17 @@ export default function App() {
     } else {
       soundEngine.stopMusic();
     }
-  }, [musicMuted, sfxMuted, musicTrack, playerName, screen, showHowTo, showProfile, inspectorTab]);
+  }, [
+    musicMuted,
+    sfxMuted,
+    musicTrack,
+    playerName,
+    swipeThresholdPx,
+    screen,
+    showHowTo,
+    showProfile,
+    inspectorTab,
+  ]);
 
   // Bootstrap health check, initial best score, and browser-cached profile
   useEffect(() => {
@@ -903,7 +922,13 @@ export default function App() {
         gestureRef.current = null;
         return;
       }
-      const next = updateGestureSession(current, e.clientX, e.clientY, performance.now());
+      const next = updateGestureSession(
+        current,
+        e.clientX,
+        e.clientY,
+        performance.now(),
+        gestureConfigRef.current
+      );
       gestureRef.current = next.session;
       dispatchGestureActions(next.actions);
     };
@@ -913,7 +938,7 @@ export default function App() {
       if (!current || current.source !== 'pointer' || current.id !== e.pointerId) return;
       gestureRef.current = null;
       if (screenRef.current === 'playing' && stateRef.current.phase === 'falling') {
-        if (finishGestureSession(current, performance.now()) === 'rotate') {
+        if (finishGestureSession(current, performance.now(), gestureConfigRef.current) === 'rotate') {
           handleRotate();
         }
       }
@@ -948,7 +973,13 @@ export default function App() {
       if (current.source !== 'touch') return;
       const t = Array.from(e.touches).find((item) => item.identifier === current.id);
       if (!t) return;
-      const next = updateGestureSession(current, t.clientX, t.clientY, performance.now());
+      const next = updateGestureSession(
+        current,
+        t.clientX,
+        t.clientY,
+        performance.now(),
+        gestureConfigRef.current
+      );
       gestureRef.current = next.session;
       dispatchGestureActions(next.actions);
     };
@@ -960,7 +991,7 @@ export default function App() {
       if (!ended) return;
       gestureRef.current = null;
       if (screenRef.current === 'playing' && stateRef.current.phase === 'falling') {
-        if (finishGestureSession(current, performance.now()) === 'rotate') {
+        if (finishGestureSession(current, performance.now(), gestureConfigRef.current) === 'rotate') {
           handleRotate();
         }
       }
@@ -1036,6 +1067,11 @@ export default function App() {
     },
     [syncState]
   );
+  const handleChangeSwipeThreshold = useCallback((nextThresholdPx: number) => {
+    const clamped = clampSwipeThresholdPx(nextThresholdPx);
+    gestureConfigRef.current = createGestureConfig(clamped);
+    setSwipeThresholdPx(clamped);
+  }, []);
 
   return (
     <>
@@ -1082,6 +1118,8 @@ export default function App() {
           scoreSaved={scoreSaved}
           unlockedBadges={runUnlockedBadges}
           musicTrack={musicTrack}
+          swipeThresholdPx={swipeThresholdPx}
+          onChangeSwipeThreshold={handleChangeSwipeThreshold}
           onToggleMusicTrack={() =>
             setMusicTrack((t) => {
               const next = t === 'soft' ? 'playful' : 'soft';
@@ -1122,6 +1160,8 @@ export default function App() {
       {showProfile && profile && (
         <ProfileModal
           profile={profile}
+          swipeThresholdPx={swipeThresholdPx}
+          onChangeSwipeThreshold={handleChangeSwipeThreshold}
           onChangePlayerName={handleNameChange}
           onResetProfile={() => void handleResetProfile()}
           onClose={() => {

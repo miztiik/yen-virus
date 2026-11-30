@@ -1,8 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  clampSwipeThresholdPx,
+  createGestureConfig,
   createGestureSession,
+  DEFAULT_GESTURE_CONFIG,
   finishGestureSession,
+  MAX_SWIPE_THRESHOLD_PX,
+  MIN_SWIPE_THRESHOLD_PX,
   updateGestureSession,
 } from './gestures';
 
@@ -49,3 +54,24 @@ test('slow downward drag soft-drops row by row and fast downward flick hard-drop
   assert.deepEqual(afterFlick.actions, []);
   assert.equal(finishGestureSession(afterFlick.session, 3170), 'none');
 });
+
+test('createGestureConfig clamps swipe threshold and tunes horizontal/vertical sensitivity', () => {
+  assert.equal(clampSwipeThresholdPx(2), MIN_SWIPE_THRESHOLD_PX);
+  assert.equal(clampSwipeThresholdPx(99), MAX_SWIPE_THRESHOLD_PX);
+  assert.equal(clampSwipeThresholdPx(Number.NaN), 18);
+  assert.deepEqual(createGestureConfig(18), DEFAULT_GESTURE_CONFIG);
+
+  const highSensitivity = createGestureConfig(12);
+  const steadySensitivity = createGestureConfig(26);
+
+  // Same 36px horizontal swipe yields 3 steps at 12px threshold vs 1 step at 26px threshold
+  const highSession = createGestureSession(4, 'touch', 100, 200, 4000);
+  const highMove = updateGestureSession(highSession, 136, 202, 4090, highSensitivity);
+  assert.deepEqual(highMove.actions, ['right', 'right', 'right']);
+
+  const steadySession = createGestureSession(5, 'touch', 100, 200, 5000);
+  const steadyMove = updateGestureSession(steadySession, 136, 202, 5090, steadySensitivity);
+  assert.deepEqual(steadyMove.actions, ['right']);
+  assert.equal(finishGestureSession(steadyMove.session, 5130, steadySensitivity), 'none');
+});
+
