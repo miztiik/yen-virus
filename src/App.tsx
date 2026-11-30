@@ -1084,8 +1084,6 @@ export default function App() {
           selectedDifficulty={selectedDifficulty}
           musicTrack={musicTrack}
           playerName={playerName}
-          unlockedBadgesCount={profile?.unlockedCount ?? 0}
-          totalBadgesCount={profile?.totalCount ?? 8}
           onSelectMode={setSelectedMode}
           onSelectDifficulty={setSelectedDifficulty}
           onSelectMusicTrack={setMusicTrack}

@@ -137,7 +137,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 </span>
               </div>
               <p className="text-xs font-semibold text-[#4A6B82]">
-                Saved locally on this device · Clearing site data resets progress
+                One profile per browser. Clearing site data resets progress.
               </p>
             </div>
           </div>

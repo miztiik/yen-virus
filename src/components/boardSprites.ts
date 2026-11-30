@@ -522,7 +522,6 @@ function drawFangedScowl(ctx: AnyCanvas2DContext, y: number, wide = false, open 
   ctx.restore();
 }
 
-// Scary 1st-gen classic arcade virus characters with subtle, clean 2-frame idle animation (steady silhouettes)
 function drawScaryVirusSprite(
   color: VirusColor,
   variant: number,
@@ -536,7 +535,11 @@ function drawScaryVirusSprite(
   const browDrop = pose === 1 ? 0.45 : 0;
 
   ctx.save();
-  ctx.translate(center, center);
+  // Bake a visible squash into the second pose, anchored near the sprite's feet.
+  const scaleY = pose === 1 ? 0.84 : 1;
+  const footY = 14;
+  ctx.translate(center, center + footY * (1 - scaleY));
+  ctx.scale(1, scaleY);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
@@ -634,7 +637,7 @@ function drawScaryVirusSprite(
       drawFangedScowl(ctx, 5, true, pose === 1);
     }
   } else if (color === 'yellow') {
-    // Clean, crisp Yellow virus silhouettes (zero body warping!) with subtle eye/grin idle pulse
+    // Yellow variants keep their scowls while their pupils shift.
     if (variant === 0) {
       ctx.beginPath();
       ctx.moveTo(-13.5, -12.5);
